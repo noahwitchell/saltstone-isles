@@ -71,7 +71,11 @@ function splatAt(x,y,z,c,water,n,size){splatSeq++;const lift=.12+(splatSeq%48)*.
   while(splats.length>90){const ix=splats.findIndex(o=>!o.userData.keep);if(ix<0)break;const o=splats.splice(ix,1)[0];if(o.parent)o.parent.remove(o);o.material.dispose();}
   log.splats=(log.splats||0)+1;if(log.splats===1)toast('Splat!',1);if(log.splats>=25)goal('splat25',true);return s;}
 function updPaint(dt){paintCD=Math.max(0,paintCD-dt);
-  for(let i=blobs.length-1;i>=0;i--){const b=blobs[i];b.t+=dt;b.v.y-=G*.35*dt;b.m.position.addScaledVector(b.v,dt);const p=b.m.position,gh=surfH(p.x,p.z);
+  for(let i=blobs.length-1;i>=0;i--){const b=blobs[i];b.t+=dt;b.v.y-=G*.35*dt;
+    /* rocks first: arches, spires and sea stacks catch paint too. Three small steps a frame so fast paint can't skip a thin rock */
+    let rk=null;for(let k=0;k<3&&!rk;k++){b.m.position.addScaledVector(b.v,dt/3);const q=b.m.position;rk=solidAt(q.x,q.y,q.z,.4);}
+    if(rk){scene.remove(b.m);b.m.material.dispose();blobs.splice(i,1);splatAt(rk.p[0],rk.p[1],rk.p[2],b.c,false,new V3(...rk.n),3.5+Math.random()*3);if(Math.hypot(rk.p[0]-ac.pos.x,rk.p[2]-ac.pos.z)<600)snd.burst(.3,500,.25);continue;}
+    const p=b.m.position,gh=surfH(p.x,p.z);
     const hitT=typeof targetHit==='function'?targetHit(b):false;
     if(hitT||p.y<=Math.max(gh,0)||b.t>10){scene.remove(b.m);b.m.material.dispose();blobs.splice(i,1);if(!hitT&&b.t<=10){const water=groundH(p.x,p.z)<.3;splatAt(p.x,water?0:gh,p.z,b.c,water);
       if(Math.hypot(p.x-ac.pos.x,p.z-ac.pos.z)<600)snd.burst(.3,500,.25);}}}
@@ -120,13 +124,15 @@ anims.push(t=>{for(const T of TARGETS){if(T.spin>0){T.spin=Math.max(0,T.spin-.02
 /* ---- the extra cockpit switches: HOVER (toggle, with a battery bar) and PAINT (fire) ---- */
 function buildGadgetUI(){let g=$('gad');if(!g){g=document.createElement('div');g.id='gad';$('rcol').insertBefore(g,$('dropUI'));
     g.innerHTML=`<button class="tsw" id="swHover"><b class="lab">HOVER</b><span class="nut"></span><span class="bat"></span><em class="u">ON</em><em class="d">OFF</em><i class="hbat"><i></i></i></button><button id="paintBtn" aria-label="Fire the paint cannon"><b class="lab">PAINT</b><span class="blob"></span></button>`;
-    $('swHover').addEventListener('click',()=>setHover(!hoverOn));$('paintBtn').addEventListener('pointerdown',e=>{e.preventDefault();firePaint();updGadgetUI();});}
+    $('swHover').addEventListener('click',()=>setHover(!hoverOn));
+    /* the paint button lives on the left, under the map, so the left thumb fires while the right one steers */
+    $('pcol').parentNode.appendChild($('paintBtn'));$('paintBtn').addEventListener('pointerdown',e=>{e.preventDefault();firePaint();updGadgetUI();});}
   updGadgetUI();}
-function updGadgetUI(){const g=$('gad');if(!g)return;$('swHover').hidden=!SH.hover;$('paintBtn').hidden=!SH.cannon;g.hidden=!SH.hover&&!SH.cannon;
+function updGadgetUI(){const g=$('gad');if(!g)return;$('swHover').hidden=!SH.hover;$('paintBtn').hidden=!SH.cannon||!$('check').hidden;g.hidden=!SH.hover;
   $('swHover').classList.toggle('on',hoverOn);const hb=$('swHover').querySelector('.hbat i');if(hb){hb.style.height=Math.round(hoverE*100)+'%';hb.style.background=hoverE<.2?'#e5483b':'#6fe08a';}
   const bl=$('paintBtn').querySelector('.blob');if(bl)bl.style.background='#'+PAINT_COLS[paintI%PAINT_COLS.length].toString(16).padStart(6,'0');}
 {const st=document.createElement('style');st.textContent=`#gad{display:flex;flex-direction:column;gap:5px}#gad[hidden],#gad [hidden]{display:none}
-#paintBtn{position:relative;width:40px;height:58px;padding:0;border-radius:7px;background:rgba(28,24,34,.78);box-shadow:inset 0 0 0 1.5px #5a4a63,0 2px 0 #0008}
+#paintBtn{position:fixed;z-index:2;left:calc(var(--sl) + 106px);top:calc(var(--st) + 182px);width:62px;height:56px;padding:0;border-radius:7px;background:rgba(28,24,34,.78);box-shadow:inset 0 0 0 1.5px #5a4a63,0 2px 0 #0008}
 #paintBtn .lab,#swHover .lab{position:absolute;left:0;right:0;top:3px;font-family:var(--mono);font-size:11px;color:var(--paper);text-align:center;letter-spacing:.03em}
 #paintBtn .blob{position:absolute;left:50%;top:33px;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:46% 54% 50% 50%;box-shadow:0 0 0 1.5px #15121a,0 3px 0 #000a}
 #paintBtn:active .blob{transform:translateY(2px) scale(.9)}
@@ -176,7 +182,7 @@ syncStations();
 /* ---- shop rows for gadgets and sounds ---- */
 function gadgetsHTML(row,buy){return GADGETS.map(u=>{const lv=SH[u.id];return row(`${u.name} <span style="display:inline;font-family:var(--mono);font-size:13px;color:var(--ink2)">${'■'.repeat(lv)+'□'.repeat(u.max-lv)}</span>`,u.desc,lv>=u.max?'<button disabled style="opacity:.55">FITTED</button>':buy(`data-gad="${u.id}"`,u.cost[lv]),u.id);}).join('');}
 function soundsHTML(row,buy){
-  const horns=HORNS.map(([id,name,desc,cost])=>{const own=SH.horn.owned.includes(id),sel=SH.horn.sel===id;return row(name+(sel?' <span style="display:inline;font-size:13px;color:#3f8f4a">FITTED</span>':''),desc,sel?'<button disabled style="opacity:.55">IN USE</button>':own?`<button data-horn="${id}">USE IT</button>`:buy(`data-horn="${id}"`,cost),'horn_'+id);}).join('');
+  const horns=HORNS.filter(h=>h[3]>=0||SH.horn.owned.includes(h[0])).map(([id,name,desc,cost])=>{const own=SH.horn.owned.includes(id),sel=SH.horn.sel===id;return row(name+(sel?' <span style="display:inline;font-size:13px;color:#3f8f4a">FITTED</span>':''),desc,sel?'<button disabled style="opacity:.55">IN USE</button>':own?`<button data-horn="${id}">USE IT</button>`:buy(`data-horn="${id}"`,cost),'horn_'+id);}).join('');
   const st=BUY_STATIONS.map(S=>{const own=SH.radio.owned.includes(S.id);return row(`${S.fq} ${S.name}`,S.desc,own?`<button data-tune="${S.id}">TUNE IN</button>`:buy(`data-radio="${S.id}"`,S.cost),'radio');}).join('');
   return `<h3>HORNS</h3>${horns}<h3>RADIO STATIONS</h3><p style="font-size:13px;color:var(--ink2)">New stations join the dial up top, after the five you already get.</p>${st}`;}
 function wireGadgetShop(s,onBack,pay,tab){const B=$('cardBody'),again=()=>shopCard(s,onBack,tab);
@@ -228,12 +234,13 @@ anims.push(t=>{const dt=shoeLast<0?0:clamp(t-shoeLast,0,.1);shoeLast=t;shoe.visi
   shoe.rotation.set(clamp(shoeB,-.6,.6)+Math.sin(t*1.1)*.03,0,clamp(shoeA,-.8,.8)+Math.sin(t*.7)*.04);
   shoe.userData.m.material.color.setHex(charmLeft>0||simT<charmGrace?0xffffff:0x707070);});
 /* the whale-song horn calls the nearest whale over to you: it swims up to open water just ahead (a dark shape under
-   the surface for a moment), breaches right in front of you and spouts. You're told which way to look. */
+   ten-odd seconds ahead of you, blows a tall spout you can see from afar, then breaches in front of you. You're told which way to look. */
 function callWhale(){const P=ac.pos,W=window.WHALES||[];if(!W.length)return;axes();const hd=Math.atan2(_f.x,_f.z);let spot=null;
-  find:for(const d of [320,450,600,800,1100,1500])for(const off of [0,.5,-.5,1,-1,1.6,-1.6]){const a=hd+off,x=P.x+Math.sin(a)*d,z=P.z+Math.cos(a)*d;
+  const spd=Math.hypot(ac.vel.x,ac.vel.z),d0=clamp(spd*12,600,1400);
+  find:for(const d of [d0,d0*1.25,d0*.8,d0*1.6,2000])for(const off of [0,.5,-.5,1,-1,1.6,-1.6]){const a=hd+off,x=P.x+Math.sin(a)*d,z=P.z+Math.cos(a)*d;
     if([0,1,2,3,4,5].every(k=>groundH(x+Math.cos(k)*50,z+Math.sin(k)*50)<-6)){spot={x,z};break find;}}
   for(const e of SCARE)if(e.kind!=='flock'&&Math.hypot(e.x-P.x,e.z-P.z)<2500)e.at=animNow+.8+Math.random()*.5;
   if(!spot){setTimeout(()=>toast('Somewhere far out, a whale answers.\nFly out over deep, open water and try again.',3),1200);return;}
   const w=W.reduce((a,b)=>Math.hypot(b.px-P.x,b.pz-P.z)<Math.hypot(a.px-P.x,a.pz-P.z)?b:a);
-  w.bx=spot.x-Math.cos(w.q)*180;w.bz=spot.z-Math.sin(w.q)*180;w.breach=animNow+3;
+  w.bx=spot.x-Math.cos(w.q)*180;w.bz=spot.z-Math.sin(w.q)*180;w.breach=animNow+2.5;
   setTimeout(()=>{if(mode==='fly')toast(`A whale answers! Look ${dirWord(spot.x,spot.z)}.`,3);},1200);goal('whale',true);}

@@ -129,7 +129,7 @@ const FEAT={
   bram:{eye:{w:3,h:1,lid:'thick'},brow:{t:3,len:6,arch:0,a:.25},nose:{k:'crooked',l:6},mouth:{k:'flat',w:4}},
   agnes:{eye:{w:4,h:2,lid:'crease',low:1},brow:{t:1,len:5,arch:1,a:.15},nose:{k:'hook',l:5},mouth:{k:'smile',w:2}},
 };
-function portrait(id){if(PORT[id])return PORT[id];
+function portrait(id,fig){if(!fig&&PORT[id])return PORT[id];
   const sp=CHARS[id].sp,fc=Object.assign({w:10.2,top:12,bot:11.5,jaw:1.8,cheek:1,eye:'open',sep:4,tilt:0,brow:{},nose:'button',nl:5,mouth:'smile',mw:3,my:9,ey:0,age:0,ears:1,sh:1,nk:4,blush:1},FACES[id]||{});
   const FT=FEAT[id]||{eye:{w:4,h:2,lid:'thin'},brow:{t:1,len:5,arch:1},nose:{k:'button',l:5},mouth:{k:'smile',w:3}};fc.mw=FT.mouth.w;fc.nl=FT.nose.l;const EYE=FT.eye;
   const N=48,F=new Array(N*N).fill(null),HB=new Array(N*N).fill(null),HF=new Array(N*N).fill(null);
@@ -449,6 +449,8 @@ function portrait(id){if(PORT[id])return PORT[id];
   /* scarf */
   if(sp.scarf){const s=sp.scarf,sD=shade(s,-.22),sL=shade(s,.18),y0=CY+12;for(let y=y0;y<=y0+4;y++)for(let x=CX-9+(y-y0);x<=CX+9-(y-y0)*.5;x++)put(x,y,(x+y)%4===0?sD:(x<CX-4?sL:s));
     for(let y=y0+4;y<=y0+12;y++)for(let x=CX+3;x<=CX+6;x++)put(x+((y-y0-4)>>2),y,x===CX+6?sD:((y%3===0)?sD:s));put(CX+4,y0+13,sD);put(CX+6,y0+13,sD);}
+  /* for the visit close-ups: hand back the bare figure (no background) and where the eyes are */
+  if(fig)return {F,N,CX,CY,SHIRT,SH:fc.sh,sp,fc,skin,eyes:{y:EY,xl:EYX(-1),xr:EYX(1),w:ew,h:eh}};
   /* paint: background, a glow behind the head, soft outline round the figure */
   const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');
   const bg=sp.bg,bgL=shade(bg,.22),bgD=shade(bg,-.1),WP=wallpaper(id,bg,hs,mixH);

@@ -252,24 +252,24 @@ function visitPicker(s,back){const R_=residents(s);
     return `<div class="item" data-visit="${id}" style="cursor:pointer"><span style="display:flex;gap:10px;align-items:center"><img src="${portrait(id)}" alt="" style="width:44px;height:44px;image-rendering:pixelated"><span><b>${ROOMS[id].place}</b><span class="d">${c.name}${v&&v.done?' · YOU KNOW THEM WELL':''}</span></span></span></div>`;}).join('')}</div>`,[['Back',back,true]]);
   $('cardBody').querySelectorAll('[data-visit]').forEach(el=>el.addEventListener('click',()=>{snd.click();visitRoom(el.dataset.visit,s,back);}));}
 let roomAnim=0;
-function visitRoom(id,s,back){const Rm=ROOMS[id],c=CHARS[id];if(!log.visits[id])log.visits[id]={seen:[],talk:0};const V=log.visits[id];goal('visit1',true);
+function visitRoom(id,s,back){const Rm=ROOMS[id],c=CHARS[id];Rm._shown=closeBase(id).shown;const nLeft=()=>Rm._shown.filter(i=>!log.visits[id].seen.includes(i)).length;if(!log.visits[id])log.visits[id]={seen:[],talk:0};const V=log.visits[id];goal('visit1',true);
   const meet=!log.met[id];if(meet){log.met[id]=1;saveL();}
   showCard(`<div class="room"><canvas id="roomCv" width="${RW}" height="${RH}"></canvas><div class="roomSide"><div class="who"><img src="${portrait(id)}" alt=""><div><b>${Rm.place}</b><span>${c.name}</span></div></div>
-    <p class="say" id="roomSay">“${meet?MEET[id]:Rm.hi}”</p><div class="sub" id="roomHint" style="margin:0">TAP THINGS IN THE ROOM, OR ${fname(id).toUpperCase()} TO CHAT · ${Rm.props.length-V.seen.length} LEFT</div></div></div>`,
+    <p class="say" id="roomSay">“${meet?MEET[id]:Rm.hi}”</p><div class="sub" id="roomHint" style="margin:0">TAP ${fname(id).toUpperCase()} TO CHAT, OR THEIR THINGS TO ASK · ${nLeft()} LEFT</div></div></div>`,
     [['Back',()=>{cancelAnimationFrame(roomAnim);back();},true],['Chat',()=>roomTalk(id)]]);
   $('cardBody').classList.add('wide');const cv=$('roomCv');let sel=-1,selT=0;
-  const tick=()=>{if(!document.body.contains(cv))return;if(selT&&performance.now()>selT){sel=-1;selT=0;}drawRoom(cv,id,sel,performance.now()/1000);roomAnim=requestAnimationFrame(tick);};tick();
+  const tick=()=>{if(!document.body.contains(cv))return;if(selT&&performance.now()>selT){sel=-1;selT=0;}drawClose(cv,id,sel,performance.now()/1000);roomAnim=requestAnimationFrame(tick);};tick();
   cv.addEventListener('click',e=>{const r=rectL(cv),P=ptL(e),mx=(P.x-r.left)/r.width*RW,my=(P.y-r.top)/r.height*RH;let hit=-1;
     const wb=Rm._whoB;if(wb&&mx>=wb[0]+3&&mx<=wb[0]+wb[2]-3&&my>=wb[1]&&my<=wb[1]+wb[3]){sel='who';selT=performance.now()+900;roomTalk(id);return;}
     Rm.props.forEach((p,i)=>{const b=p._b;if(b&&mx>=b[0]-2&&mx<=b[0]+b[2]+2&&my>=b[1]-3&&my<=b[1]+b[3]+2)hit=i;});if(hit<0)return;
     const p=Rm.props[hit];sel=hit;selT=performance.now()+900;snd.click();
     if(p[6]==='shop'){cancelAnimationFrame(roomAnim);shopCard(s,()=>visitRoom(id,s,back));return;}
     $('roomSay').innerHTML=`<b style="display:block;font-size:14px;font-family:var(--mono);letter-spacing:.05em;color:var(--ink2)">${p[4].toUpperCase()}</b>“${p[5]}”`;
-    if(!V.seen.includes(hit)){V.seen.push(hit);saveL();roomDone(id);}const left=Rm.props.length-V.seen.length;$('roomHint').textContent=left?`TAP THINGS IN THE ROOM · ${left} LEFT TO ASK ABOUT`:`YOU'VE SEEN EVERYTHING · TAP CHAT TO TALK`;});}
+    if(!V.seen.includes(hit)){V.seen.push(hit);saveL();roomDone(id);}const left=nLeft();$('roomHint').textContent=left?`TAP THEIR THINGS · ${left} LEFT TO ASK ABOUT`:`YOU'VE SEEN EVERYTHING · TAP CHAT TO TALK`;});}
 function roomTalk(id){const Rm=ROOMS[id],V=log.visits[id],q=Rm.talk[V.talk%Rm.talk.length];V.talk++;V.chats=Math.max(V.chats||0,Math.min(V.talk,Rm.talk.length));saveL();snd.click();
   const el=$('roomSay');if(el)el.innerHTML=`<b style="display:block;font-size:14px;font-family:var(--mono);letter-spacing:.05em;color:var(--ink2)">${q[0].toUpperCase()}</b>“${q[1]}”`;roomDone(id);}
 /* everything looked at and every chat heard: you know them now */
-function roomDone(id){const Rm=ROOMS[id],V=log.visits[id];if(V.done||V.seen.length<Rm.props.length||(V.chats||0)<Rm.talk.length)return;V.done=1;stamp(1);addCoins(20);saveL();
+function roomDone(id){const Rm=ROOMS[id],V=log.visits[id];if(V.done||(Rm._shown||Rm.props.map((_,i)=>i)).some(i=>!V.seen.includes(i))||(V.chats||0)<Rm.talk.length)return;V.done=1;stamp(1);addCoins(20);saveL();
   toast(`You know ${fname(id)} a little better now. +1 stamp · +20 coins`,2.8);
   if(Object.keys(ROOMS).every(k=>log.visits[k]&&log.visits[k].done))goal('visitall');}
 {const st=document.createElement('style');st.textContent=`.room{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}

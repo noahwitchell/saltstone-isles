@@ -66,6 +66,8 @@ const GOALS=[
   {id:'honk',name:'Hello down there',hint:'Honk the horn at three or more people at once.'},
   {id:'visit1',name:'Come on in',hint:'Drop in on an islander at home. Look for the button on a landing card.'},
   {id:'visitall',name:'Everyone knows your name',hint:'Look round every islander\'s home and chat until you know them all.'},
+  {id:'dolphins',name:'Bow riders',hint:'Fly low over open water until dolphins come to race you.'},
+  {id:'geese',name:'Flying with geese',hint:'Fly alongside a V of geese out between the islands.'},
   {id:'whale',name:'Whale song',hint:'Call up a whale with the whale-song horn.'},
   {id:'range1',name:'Sharpshooter',hint:'Paint all five targets in one range on a single pass.'},
   {id:'rangeall',name:'Range master',hint:'Clear every paint target range.'},
@@ -561,7 +563,7 @@ function finishLanding(){
   const btns=here.length?[[`Deliver the mail (${here.length})`,()=>deliverAt(s),true]]
     :homeDone?[['Hand in the day',endDay,true]]
     :[['Take off from here',()=>spawnField(s),true],['Practice this landing',()=>spawnApproach(s,td.dirSign)],['Keep taxiing',()=>{hideModal();mode='fly';}]];
-  btns.splice(1,0,...errandBtns(s));if(typeof visitBtns==='function')btns.splice(1,0,...visitBtns(s,()=>fieldCard(s)));if(s.id==='harbor')btns.splice(1,0,["Gus's garage",()=>shopCard(s)]);
+  btns.splice(1,0,...errandBtns(s));if(typeof visitBtns==='function')btns.splice(1,0,...visitBtns(s,()=>fieldCard(s)));if(typeof clubBtns==='function')btns.splice(1,0,...clubBtns(s,()=>fieldCard(s)));if(s.id==='harbor')btns.splice(1,0,["Gus's garage",()=>shopCard(s)]);
   if(s.id==='harbor'&&!mail.active&&DAYS[mail.day-1])btns.splice(1,0,[`Start day ${mail.day} with Mabel`,()=>offerDay(()=>spawnField(s))]);
   showCard(`<h2>${stopped?'Landed at':'Rolled off'} ${s.name}</h2><div class="sub">${isTrip?'TRIP FROM '+stripById(fromId).name.toUpperCase()+' · ':''}${stars(total)}</div>
     <div class="rows"><span class="k">TOUCHDOWN</span><span>${Math.round(fpm)} ft/min at ${Math.round(td.kt)} kt · ${softTxt}</span><span class="s">${stars(soft)}</span>
@@ -573,7 +575,7 @@ function finishLanding(){
 }
 function deliverAt(s){
   let here=bagFor(s.id);const queue=[],pick=[],given=new Set();
-  const enqueue=list=>{for(const it of list){if(!log.met[it.to]&&!queue.some(q=>q.who===it.to))queue.push({kind:'meet',who:it.to});queue.push({kind:'give',it});}};
+  const enqueue=list=>{for(const it of list){if(!log.met[it.to]&&!queue.some(q=>q.who===it.to))queue.push({kind:'meet',who:it.to});queue.push({kind:'give',it});if(it.club&&typeof clubOf==='function'&&!clubOf(it.club).joined)queue.push({kind:'club',k:it.club});}};
   enqueue(here);
   const step=()=>{const q=queue.shift();
     if(!q){mail.bag=mail.bag.filter(it=>CHARS[it.to].home!==s.id);
@@ -585,7 +587,8 @@ function deliverAt(s){
       const homeDone=s.id==='harbor'&&!mail.bag.length;
       const nxt=mail.bag.length?`Next stop: <b>${dest.name}</b>.`:homeDone?'That\'s everything. Mabel is waiting to close the day.':'The bag is empty. Head home to Harbor Field.';
       showCard(`<h2>Mail delivered</h2><div class="sub">${log.stamps} STAMPS ON YOUR ROUTE CARD</div>${pick.length?`<p>Picked up: ${pick.map(o=>`<b>${o.item}</b> for ${CHARS[o.to].name.split(' ')[0]}`).join(', ')}.</p>`:''}<p>${nxt}</p>`,
-        homeDone?[['Hand in the day',endDay,true]]:[['Take off',()=>spawnField(s),true],...errandBtns(s),...(typeof visitBtns==='function'?visitBtns(s,()=>fieldCard(s)):[]),['Look around first',()=>{hideModal();mode='fly';}]]);return;}
+        homeDone?[['Hand in the day',endDay,true]]:[['Take off',()=>spawnField(s),true],...errandBtns(s),...(typeof clubBtns==='function'?clubBtns(s,()=>fieldCard(s)):[]),...(typeof visitBtns==='function'?visitBtns(s,()=>fieldCard(s)):[]),['Look around first',()=>{hideModal();mode='fly';}]]);return;}
+    if(q.kind==='club'){clubIntro(q.k,step);return;}
     if(q.kind==='meet'){log.met[q.who]=1;saveL();const c=CHARS[q.who];
       showCard(`<div class="who"><img src="${portrait(q.who)}" alt=""><div><b>${c.name}</b><span>${c.role}</span></div></div><p class="say">“${MEET[q.who]}”</p>`,[['Nice to meet you',step,true]]);return;}
     const it=q.it,c=CHARS[it.to];stamp(1);addScore(100);addCoins(15);

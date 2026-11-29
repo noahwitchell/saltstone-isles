@@ -1,4 +1,4 @@
-const CACHE='tac-974ed7ff54';
+const CACHE='tac-6a17e2ee0c';
 const CORE=['./','index.html','manifest.webmanifest','icon-v4-192.png','icon-v4-512.png','apple-touch-icon-v4.png',
  'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));});

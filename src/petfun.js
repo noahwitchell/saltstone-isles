@@ -61,7 +61,7 @@ const TREAT_IMG=(()=>{const c=document.createElement('canvas');c.width=c.height=
 setTimeout(updTreatUI,0);
 /* the companion corner of Gus's counter */
 function petShopHTML(){const n=petName();
-  const hats=HATS.map(([id,name,cost])=>{const own=SH.hat.owned.includes(id),sel=SH.hat.sel===id;
+  const hats=HATS.filter(h=>h[2]>=0||SH.hat.owned.includes(h[0])).map(([id,name,cost])=>{const own=SH.hat.owned.includes(id),sel=SH.hat.sel===id;
     return `<button data-hat="${id}" style="min-width:96px;padding:6px 8px;font-size:13px;${sel?'outline:3px solid #241c2e;outline-offset:1px;':''}${!own&&log.coins<cost?'opacity:.5;':''}">${name}${own?'':' · '+cost}</button>`;}).join('');
   return `<h3>FOR ${n.toUpperCase()}</h3><div class="tog"><img src="${TREAT_IMG}" alt="" style="width:44px;height:44px;image-rendering:pixelated;flex:none;background:#fff8ec;border:2px solid #241c2e;border-radius:4px;padding:2px"><div style="flex:1"><b>Tin of ${treatName()}s <span style="display:inline;font-family:var(--mono);font-size:13px;color:var(--ink2)">YOU HAVE ${SH.treats}</span></b><span>Five ${treatName()}s. Tap the tin button up top to give ${n} one. Tap ${n} in the cockpit for a pat.</span></div><button data-treats ${log.coins<25?'disabled style="opacity:.45"':''}>BUY 5 · ${coinTag(25)}</button></div>
     <div class="sub" style="margin-top:6px">HATS · ${n.toUpperCase()} WEARS IT IN BOTH VIEWS</div><div class="btns">${hats}</div>`;}

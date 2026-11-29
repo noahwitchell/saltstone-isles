@@ -12,6 +12,9 @@ function buildSGrid(){SGRID=new Map();for(const o of SOLIDS){const R=(o.k==='c'?
   for(let ix=Math.floor((o.x-R)/SG);ix<=Math.floor((o.x+R)/SG);ix++)for(let iz=Math.floor((o.z-R)/SG);iz<=Math.floor((o.z+R)/SG);iz++){const k=sgKey(ix,iz);let L=SGRID.get(k);if(!L)SGRID.set(k,L=[]);L.push(o);}}}
 function propHit(x,y,z,pad=1.2){if(!SGRID)buildSGrid();const L=SGRID.get(sgKey(Math.floor(x/SG),Math.floor(z/SG)));if(!L)return false;for(const o of L){if(o.k==='c'){if(y<o.y0||y>o.y1)continue;const r=lerp(o.r0,o.r1,(y-o.y0)/(o.y1-o.y0))+pad;if((x-o.x)**2+(z-o.z)**2<r*r)return true;}
   else if((x-o.x)**2+(y-o.y)**2+(z-o.z)**2<(o.r+pad)**2)return true;}return false;}
+/* the rock (if any) at a point, for paint: returns the shape, the surface point and its outward normal */
+function solidAt(x,y,z,pad=.6){if(!SGRID)buildSGrid();const L=SGRID.get(sgKey(Math.floor(x/SG),Math.floor(z/SG)));if(!L)return null;for(const o of L){if(o.k==='c'){if(y<o.y0||y>o.y1)continue;const r=lerp(o.r0,o.r1,(y-o.y0)/(o.y1-o.y0)),dx=x-o.x,dz=z-o.z,d=Math.hypot(dx,dz);if(d<r+pad){const nx=d>.01?dx/d:1,nz=d>.01?dz/d:0;return {o,p:[o.x+nx*r*1.04,y,o.z+nz*r*1.04],n:[nx,0,nz]};}}
+  else{const dx=x-o.x,dy=y-o.y,dz=z-o.z,d=Math.hypot(dx,dy,dz);if(d<o.r+pad){const k=d>.01?1/d:0;return {o,p:[o.x+dx*k*o.r*1.08,o.y+dy*k*o.r*1.08,o.z+dz*k*o.r*1.08],n:[dx*k,dy*k,dz*k]};}}}return null;}
 function flyGate(id,name,x,z,y0,y1,yaw,w,desc){FLYGATES.push({id,name,x,z,y0,y1,nx:Math.cos(yaw),nz:Math.sin(yaw),w,desc});}
 const onIsle=(id,ok,score,n=500)=>{const I=ISLES[id];return findSpot(I.x,I.z,I.r,(x,z,h)=>isleAt(x,z)===id&&ok(x,z,h),score,n);};
 /* far-flung errand finds: some sets start near the person who asked and then trail out across the chain. Those spots

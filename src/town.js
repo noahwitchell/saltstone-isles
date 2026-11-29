@@ -132,6 +132,25 @@ var townSpots=[];
     mover(person(i),pts,.9+hash2(i,3,5)*.5,.1,hash2(i,4,5));}
 })();
 
+/* a humpback: a smooth tapering body with a pale belly, knobbly head, small dorsal, long pale flippers and a
+   notched fluke on its own pivot so it can beat. Head is +z, tail -z; about 26 m long before scaling */
+function whaleMesh(){const D=0x34424f,Dk=0x26303a,Pale=0xcfd6da,Fl=0xbac4ca;
+  const prof=[[0,-12.6],[.5,-12.2],[.75,-10.5],[1.25,-8],[2.05,-5],[2.75,-2],[3.15,1],[3.25,3.5],[3.05,6.5],[2.55,9],[1.85,11.2],[1,12.6],[.25,13.15],[0,13.2]];
+  const lathe=k=>new THREE.LatheGeometry(prof.map(([r,y])=>new THREE.Vector2(r*k,y)),18).rotateX(Math.PI/2);
+  const it=[{geo:lathe(1),m:M([0,0,0],[0,0,0],[1,.8,1]),color:D},{geo:lathe(.94),m:M([0,-.62,.4],[0,0,0],[1,.8,1]),color:Pale}];
+  for(let k=0;k<5;k++)it.push({geo:BOX(.09,.08,7.5),m:M([(k-2)*.42,-.62-.94*3.05*.8-.03+Math.abs(k-2)*.12,8.2]),color:0x8f9aa2});   // throat pleats
+  for(const sx of [-1,1]){it.push({geo:BOX(.08,.1,7.5),m:M([sx*2.15,-.55,9.2],[0,sx*.17,0]),color:Dk},{geo:new THREE.SphereGeometry(.2,8,6),m:M([sx*2.72,-.45,6.4]),color:0x10141a});
+    // long flipper: out, down and swept back, pale with a dark top edge
+    it.push({geo:new THREE.CylinderGeometry(.22,.8,8.5,8).translate(0,-4.25,0),m:M([sx*2.4,-1.2,4.6],[.45,sx*.35,sx*1.15],[1,1,.32]),color:Fl});}
+  for(let k=0;k<9;k++){const zz=8+(k%3)*1.4+((k/3)|0)*.5,xx=((k%3)-1)*.7+(((k/3)|0)-1)*.35;it.push({geo:new THREE.SphereGeometry(.22,6,5),m:M([xx,2.05-(zz-8)*.18,zz]),color:Dk});}   // knobs
+  it.push({geo:new THREE.ConeGeometry(.75,1.5,6),m:M([0,1.9,-6.2],[-.55,0,0],[.5,1,1.2]),color:D});   // dorsal
+  const g=new THREE.Group(),mat=toon({flatShading:false},false),m=new THREE.Mesh(merge(it),mat);g.add(m);
+  const sh=new THREE.Shape();const P=[[0,.6],[1.6,.5],[3.3,-.2],[4.8,-1.2],[5.7,-2.3],[4.6,-2.15],[3.2,-1.85],[1.7,-1.95],[.6,-1.75],[0,-1.25]];
+  sh.moveTo(0,.6);for(const [x,y] of P.slice(1))sh.lineTo(x,y);for(const [x,y] of P.slice(0,-1).reverse())sh.lineTo(-x,y);
+  const fg=new THREE.ExtrudeGeometry(sh,{depth:.28,bevelEnabled:true,bevelSize:.08,bevelThickness:.08,bevelSegments:1}).translate(0,0,-.14).rotateX(Math.PI/2),
+    fb=new THREE.ShapeGeometry(sh).rotateX(Math.PI/2).translate(0,-.25,0);
+  const fluke=new THREE.Group(),fm=new THREE.Mesh(merge([{geo:fg,m:M([0,0,-.1]),color:Dk},{geo:fb,m:M([0,0,-.1]),color:Pale}]),toon({side:THREE.DoubleSide},false));
+  fluke.add(fm);fluke.position.set(0,0,-12.3);g.add(fluke);g.userData.fluke=fluke;g.rotation.order='YXZ';return g;}
 /* ---- life on the water: sailboats, fishing boats with gulls, and a pair of whales ---- */
 (function sea(){
   const isSea=(x,z,d=-4)=>groundH(x,z)<d;const ringSea=(x,z,r)=>[...Array(12)].every((_,k)=>isSea(x+Math.cos(k/12*TAU)*r,z+Math.sin(k/12*TAU)*r));
@@ -153,14 +172,28 @@ var townSpots=[];
       const gsc=scareSpot(x,12,z);for(let k=0;k<4;k++){const gg=new THREE.Group(),wl=new THREE.Group(),wr=new THREE.Group();wl.add(new THREE.Mesh(new THREE.PlaneGeometry(2,.7).translate(-1,0,0).rotateX(-Math.PI/2),gm));wr.add(new THREE.Mesh(new THREE.PlaneGeometry(2,.7).translate(1,0,0).rotateX(-Math.PI/2),gm));gg.add(wl,wr);scene.add(gg);
         const rr=10+k*5,ph=k*1.6,hy=12+k*3;anims.push(t=>{const q=ph+t*.4*(k%2?1:-1),s=scareOf(gsc,t),da=k*1.57+.4;gg.position.set(x+Math.cos(q)*rr+Math.cos(da)*s*40,hy+Math.sin(t+k)*2+s*30,z+Math.sin(q)*rr+Math.sin(da)*s*40);gg.rotation.y=-q;const fl=Math.sin(t*(7+16*s)+k)*.5;wl.rotation.z=fl;wr.rotation.z=-fl;});}
       break;}}
-  // whales: they surface every so often, blow, and roll back under
+  // whales: humpbacks. They surface every so often, blow, and dive with their flukes up
   let w=0;for(let k=0;k<400&&w<3;k++){const x=(rnd()-.5)*20000,z=(rnd()-.5)*18000;if(!ringSea(x,z,260)||!isSea(x,z,-25))continue;w++;
-    const body=new THREE.Mesh(merge([{geo:new THREE.IcosahedronGeometry(1,1),m:M([0,0,0],[0,0,0],[3.2,2.2,13]),color:0x3a4a5a},{geo:BOX(5,.4,2),m:M([0,.2,-12.5]),color:0x3a4a5a},{geo:BOX(.5,1.6,1.6),m:M([0,2,-2]),color:0x3a4a5a}]),toon({},false));scene.add(body);
+    const body=whaleMesh(),fl=body.userData.fluke;scene.add(body);
     const spout=new THREE.Mesh(new THREE.ConeGeometry(1.8,9,7,1,true).rotateX(Math.PI),new THREE.MeshBasicMaterial({color:0xf0f6ff,transparent:true,opacity:.75,depthWrite:false}));scene.add(spout);
+    const ring_=new THREE.Mesh(new THREE.RingGeometry(.7,1,24).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8,depthWrite:false}));ring_.visible=false;scene.add(ring_);
     const ph=rnd()*30,hd=rnd()*TAU,W_={px:x,pz:z,bx:x,bz:z,q:0,breach:-1e9,body,spout};(window.WHALES||(window.WHALES=[])).push(W_);
-    anims.push(t=>{const T=(t+ph)%26,u=T/26,q=hd+t*.01,px=W_.bx+Math.cos(q)*180,pz=W_.bz+Math.sin(q)*180;W_.px=px;W_.pz=pz;W_.q=q;const up=T<5?Math.sin(T/5*Math.PI):0;
-      const bt=t-W_.breach;body.scale.setScalar(bt>=-3&&bt<9?1.5:1);if(bt>=-3&&bt<0){/* on its way to you: a dark shape just under the surface */body.visible=true;body.position.set(px,-3.2,pz);body.rotation.set(0,-q,0);spout.visible=false;return;}
-      if(bt>=0&&bt<9){/* called by the whale-song horn: a full breach, a big splash, then spout after spout */const b=Math.sin(Math.min(bt/3.2,1)*Math.PI);body.visible=bt<3.4||bt>5;body.position.set(px,bt<3.4?-6+b*24:-2.5,pz);body.rotation.set(bt<3.4?1.1-bt*.7:0,-q,bt<3.4?Math.sin(bt)*.3:0);
-        const s=bt>2.6?Math.abs(Math.sin((bt-2.6)/2.1*Math.PI))*2.4:0;spout.visible=s>.05;spout.position.set(px,1.5+s*6,pz);spout.scale.set(s,s*2,s);return;}
-      body.position.set(px,-5+up*5.2,pz);body.rotation.set(-(T/5-.5)*.5*(T<5?1:0),-q,0);body.visible=up>0;const s=T>1&&T<2.6?Math.sin((T-1)/1.6*Math.PI):0;spout.visible=s>.02;spout.position.set(px,1.5+s*5,pz);spout.scale.set(s,s,s);});}
+    const ss=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
+    const blow=(px,pz,s,tall)=>{spout.visible=s>.03;spout.position.set(px,1.5+s*5*tall,pz);spout.scale.set(s,s*tall,s);};
+    /* fluke-up dive: nose down, the tail lifts clear of the water, then slides under. D runs 0..1 */
+    const dive=(px,pz,q,D,y0,K)=>{const a=1.35*ss(D*1.6);body.visible=D<1;body.position.set(px,y0-D*D*15*K,pz);body.rotation.set(a,-q,0);fl.rotation.x=-a*.25;};
+    anims.push(t=>{const T=(t+ph)%26,q=hd+t*.01,px=W_.bx+Math.cos(q)*180,pz=W_.bz+Math.sin(q)*180;W_.px=px;W_.pz=pz;W_.q=q;
+      const bt=t-W_.breach,called=bt>=-2.5&&bt<13;body.scale.setScalar(called?1.5:1);ring_.visible=false;fl.rotation.x=Math.sin(t*1.3+ph)*.22;
+      if(called){
+        if(bt<0){/* on its way: back awash and a tall blow you can see from a long way off */body.visible=true;body.position.set(px,-1.6,pz);body.rotation.set(0,-q,0);blow(px,pz,bt>-2.2?Math.sin((bt+2.2)/2.2*Math.PI)*2.6:0,2.2);return;}
+        if(bt<3.4){/* the breach: up out of the water nose first, twisting onto its back, then down with a crash */const b=Math.sin(Math.min(bt/3.2,1)*Math.PI);body.visible=true;body.position.set(px,-6+b*26,pz);body.rotation.set(-1.15+bt*.72,-q,Math.sin(bt*.9)*.9);fl.rotation.x=Math.sin(bt*5)*.35;
+          blow(px,pz,0,1);if(bt>2.9){ring_.visible=true;const r=(bt-2.9)*40;ring_.scale.setScalar(r+6);ring_.position.set(px,.4,pz);ring_.material.opacity=.85;}return;}
+        if(bt<5){/* the splash */body.visible=false;spout.visible=true;const u=(bt-3.4)/1.6;spout.position.set(px,2+u*6,pz);spout.scale.set(5-u*2,2.2*(1-u)+.3,5-u*2);ring_.visible=true;ring_.scale.setScalar(26+u*30);ring_.position.set(px,.4,pz);ring_.material.opacity=.85*(1-u);return;}
+        if(bt<10){/* back at the surface, blowing again and again */body.visible=true;body.position.set(px,-1.6,pz);body.rotation.set(0,-q,0);blow(px,pz,Math.abs(Math.sin((bt-5)/1.7*Math.PI))*2.4,2);return;}
+        spout.visible=false;dive(px,pz,q,(bt-10)/3,-1.6,1.5);return;}
+      spout.visible=false;
+      if(T<1.2){const u=ss(T/1.2);body.visible=true;body.position.set(px,-6+u*4.8,pz);body.rotation.set(-.15*(1-u),-q,0);return;}
+      if(T<5){body.visible=true;body.position.set(px,-1.2+Math.sin(T*1.1)*.15,pz);body.rotation.set(Math.sin(T*.8)*.04,-q,0);blow(px,pz,T>1.5&&T<3?Math.sin((T-1.5)/1.5*Math.PI):0,1);return;}
+      if(T<8){dive(px,pz,q,(T-5)/3,-1.2,1);return;}
+      body.visible=false;});}
 })();

@@ -5,6 +5,8 @@ if(log.coins==null)log.coins=0;
 if(!log.shop)log.shop={};const SH=log.shop;
 for(const k of ['wind','up','quick','engine','speed','ceiling','wings','pod','guard'])if(SH[k]==null)SH[k]=0;
 if(SH.wind>3)SH.wind=3;   // the tank used to grow one at a time; it's two at a time now, twelve at most
+/* tanks now start at two charges each and the rest are bought. Older saves keep the charges they already had */
+if(!SH.tank2){SH.wind=Math.min(5,SH.wind+2);SH.up=Math.min(5,SH.up+3);SH.tank2=1;}
 if(!SH.plane)SH.plane={owned:['cub'],sel:'cub'};
 const AC0=Object.assign({},AC);
 if(!SH.paint)SH.paint={owned:['classic'],sel:'classic'};if(!SH.smoke)SH.smoke={owned:['white'],sel:'white'};
@@ -19,8 +21,8 @@ const UPG=[
   {id:'wings',name:'Long wings',desc:'Longer wings: more lift, slower landings, a better climb. You\'ll see them.',max:2,cost:[200,450]},
   {id:'pod',name:'Cargo pod',desc:'A belly pod: one more parcel on every air-drop run.',max:2,cost:[100,250]},
   {id:'guard',name:'Terrain guard',desc:'Watches the ground ahead and pulls you clear before a crash. Level 2 also steers you round rock spires and arches.',max:2,cost:[250,600]},
-  {id:'wind',name:'Bigger tailwind tank',desc:'Two more tailwind charges each time, up to twelve. Stack them all for a hurricane.',max:3,cost:[150,500,1100]},
-  {id:'up',name:'Bigger updraft tank',desc:'One more updraft charge.',max:2,cost:[60,160]},
+  {id:'wind',name:'Bigger tailwind tank',desc:'You start with two tailwinds. Each tank adds two more, up to twelve. Stack them all for a hurricane.',max:5,cost:[60,150,350,700,1200]},
+  {id:'up',name:'Bigger updraft tank',desc:'You start with two updrafts. Each tank adds one more, up to seven.',max:5,cost:[40,100,200,350,550]},
   {id:'quick',name:'Quick refill',desc:'Tailwinds and updrafts come back faster.',max:2,cost:[150,400]},
 ];
 /* planes: stats multiply the Puddle Jumper's. pips = speed, climb, agility, gentle landings (1-5). K = how big it is
@@ -35,12 +37,16 @@ const PLANES=[
 ];
 
 const PAINTS=[['classic','Classic',0xf3e7cf,0xd2493c,0],['sky','Sky blue',0xdcecf6,0x2f6fb0,40],['forest','Forest',0xe8e4c8,0x2f6a3a,40],['sunset','Sunset',0xffe2b8,0xe2703f,40],
-  ['bumble','Bumblebee',0xf6d24a,0x2c2833,60],['midnight','Midnight',0x2e3550,0xf1c84a,60],['seafoam','Seafoam',0xd4f0e4,0x3f8f8a,40],['rose','Rose',0xf8dce0,0xc2456a,40]];
+  ['bumble','Bumblebee',0xf6d24a,0x2c2833,60],['midnight','Midnight',0x2e3550,0xf1c84a,60],['seafoam','Seafoam',0xd4f0e4,0x3f8f8a,40],['rose','Rose',0xf8dce0,0xc2456a,40],
+  /* the loud ones */
+  ['flamingo','Flamingo & Lime',0xff86bd,0x58cf3e,90],['tango','Blue & Orange',0x2f72d8,0xff8a24,90],['grape','Grape & Lemon',0x7a46c8,0xf6e040,90],
+  ['coral','Mint & Coral',0x9cf0cd,0xff5e52,90],['bubble','Bubblegum & Teal',0xffb3d9,0x1fa6a0,90],['tiger','Tangerine & Purple',0xff9a2e,0x5a2a8a,90],
+  ['lagoon','Lagoon & Hot Pink',0x2ad1d6,0xff3d8f,90],['cosmic','Cosmic',0x1d1840,0x57f0c0,120]];
 const SMOKES=[['white','White',[.96,.95,.94],0],['pink','Pink',[1,.72,.82],30],['sky','Sky blue',[.62,.82,1],30],['gold','Gold',[1,.86,.45],30],['mint','Mint',[.66,.95,.8],30],['lilac','Lilac',[.82,.72,1],30]];
 const PARK0={body:0xf3e7cf,trim:0xd2493c};
 function applyUpgrades(){
   const PL=PLANES.find(p=>p.id===SH.plane.sel)||PLANES[0];
-  WIND_N=6+2*SH.wind;UP_N=5+SH.up;WIND_CD=[5,3.8,2.8][SH.quick];UP_CD=[6,4.6,3.4][SH.quick];windCharges=Math.min(windCharges,WIND_N);if(windWait>WIND_CD)windWait=WIND_CD;upCharges=Math.min(upCharges,UP_N);
+  WIND_N=2+2*SH.wind;UP_N=2+SH.up;WIND_CD=[5,3.8,2.8][SH.quick];UP_CD=[6,4.6,3.4][SH.quick];windCharges=Math.min(windCharges,WIND_N);if(windWait>WIND_CD)windWait=WIND_CD;upCharges=Math.min(upCharges,UP_N);
   AC.Tmax=AC0.Tmax*PL.T*(1+.09*SH.engine);AC.CD0=AC0.CD0*PL.cd*(1-.08*SH.speed);AC.Vp=AC0.Vp+PL.vp+5*SH.speed;
   PLANE_K=PL.K||1;ENG_K=PL.eng||1;plane.scale.setScalar(PLANE_K);AC.gearH=AC0.gearH*PLANE_K;
   AC.S=AC0.S*PL.S*(1+.08*SH.wings);AC.span=AC0.span*(1+.12*SH.wings)*({boom:1.62,clipper:2.1}[PL.id]||1)*PLANE_K;
@@ -112,7 +118,7 @@ const PART_IMG=(()=>{const out={},I='#241c2e';
   return out;})();
 const partImg=k=>PART_IMG[k]?`<img src="${PART_IMG[k]}" alt="" style="width:44px;height:44px;image-rendering:pixelated;flex:none;background:#fff8ec;border:2px solid #241c2e;border-radius:4px;padding:2px">`:'';
 /* Gus's garage, in tabs so it doesn't scroll forever: planes, parts, gadgets, sounds, looks, and your co-pilot */
-const SHOP_TABS=[['planes','PLANES'],['parts','PARTS'],['gadgets','GADGETS'],['sounds','HORNS & RADIO'],['looks','PAINT & SMOKE'],['pet','CO-PILOT']];
+const SHOP_TABS=[['planes','PLANES'],['parts','PARTS'],['gadgets','GADGETS'],['sounds','HORNS & RADIO'],['looks','PAINT & SMOKE'],['cabin','CABIN'],['pet','CO-PILOT']];
 function shopCard(s,onBack,tab){const meet=!log.met.gus;if(meet){log.met.gus=1;saveL();}tab=tab||shopCard.last||'planes';shopCard.last=tab;
   const row=(name,desc,btn,img)=>`<div class="tog">${img?partImg(img):''}<div style="flex:1"><b>${name}</b><span>${desc}</span></div>${btn}</div>`;
   const buy=(attr,cost,label)=>`<button ${attr} ${log.coins<cost?'disabled style="opacity:.45"':''}>${label||'BUY'} · ${coinTag(cost)}</button>`;
@@ -123,8 +129,9 @@ function shopCard(s,onBack,tab){const meet=!log.met.gus;if(meet){log.met.gus=1;s
   else if(tab==='parts')body=UPG.map(u=>{const lv=SH[u.id];return row(`${u.name} <span style="display:inline;font-family:var(--mono);font-size:13px;color:var(--ink2)">${'■'.repeat(lv)+'□'.repeat(u.max-lv)}</span>`,u.desc+(u.note?' '+u.note():''),lv>=u.max?'<button disabled style="opacity:.55">MAXED</button>':buy(`data-up="${u.id}"`,u.cost[lv]),u.id);}).join('');
   else if(tab==='gadgets')body=`<p style="font-size:14px">Things that change how you fly. The PAINT and HOVER switches appear beside your other switches once they're fitted.</p>`+gadgetsHTML(row,buy);
   else if(tab==='sounds')body=soundsHTML(row,buy);
+  else if(tab==='cabin')body=knickHTML(row,buy);
   else if(tab==='pet')body=typeof petShopHTML==='function'?petShopHTML():'';
-  else {const sw=(list,kind)=>list.map(([id,name,a,b,cost])=>{const own=SH[kind].owned.includes(id),sel=SH[kind].sel===id,bg=kind==='paint'?`linear-gradient(135deg,#${a.toString(16).padStart(6,'0')} 55%,#${b.toString(16).padStart(6,'0')} 55%)`:`rgb(${a.map(v=>Math.round(v*255)).join(',')})`,price=kind==='paint'?cost:b;
+  else {const sw=(list,kind)=>list.filter(q=>(kind==='paint'?q[4]:q[3])>=0||SH[kind].owned.includes(q[0])).map(([id,name,a,b,cost])=>{const own=SH[kind].owned.includes(id),sel=SH[kind].sel===id,bg=kind==='paint'?`linear-gradient(135deg,#${a.toString(16).padStart(6,'0')} 55%,#${b.toString(16).padStart(6,'0')} 55%)`:`rgb(${a.map(v=>Math.round(v*255)).join(',')})`,price=kind==='paint'?cost:b;
       return `<button data-${kind}="${id}" style="background:${bg};min-width:96px;padding:6px 8px;font-size:13px;${sel?'outline:3px solid #241c2e;outline-offset:1px;':''}${!own&&log.coins<price?'opacity:.5;':''}"><span style="background:#fff8ecdd;padding:1px 4px">${name}${own?'':' · '+price}</span></button>`;}).join('');
     body=`<h3>PAINT</h3><div class="btns">${sw(PAINTS,'paint')}</div><h3>SMOKE COLOR</h3><div class="btns">${sw(SMOKES,'smoke')}</div>`;}
   const tabs=`<div class="shoptabs">${SHOP_TABS.map(([k,l])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${k==='pet'?petName().toUpperCase():l}</button>`).join('')}</div>`;
@@ -141,7 +148,7 @@ function shopCard(s,onBack,tab){const meet=!log.met.gus;if(meet){log.met.gus=1;s
     SH.plane.sel=p.id;saveL();applyUpgrades();if(ac.ground&&typeof groundH==='function')ac.pos.y=Math.max(groundH(ac.pos.x,ac.pos.z),0)+AC.gearH+floatLift();snd.click();again();}));
   for(const [kind,list] of [['paint',PAINTS],['smoke',SMOKES]])B.querySelectorAll(`[data-${kind}]`).forEach(b=>b.addEventListener('click',()=>{const it=list.find(q=>q[0]===b.dataset[kind]),own=SH[kind].owned.includes(it[0]),price=kind==='paint'?it[4]:it[3];
     if(!own){if(!pay(price))return;SH[kind].owned.push(it[0]);}SH[kind].sel=it[0];saveL();applyUpgrades();snd.click();again();}));
-  if(typeof wirePetShop==='function')wirePetShop(s,onBack,pay);if(typeof wireGadgetShop==='function')wireGadgetShop(s,onBack,pay,tab);}
+  if(typeof wirePetShop==='function')wirePetShop(s,onBack,pay);if(typeof wireGadgetShop==='function')wireGadgetShop(s,onBack,pay,tab);if(typeof wireKnickShop==='function')wireKnickShop(s,onBack,pay,tab);}
 {const st=document.createElement('style');st.textContent=`.shoptabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px;position:sticky;top:34px;z-index:1;background:var(--paper);padding:4px 0}
 .shoptabs button{font-family:var(--mono);font-size:14px;padding:5px 9px;background:#e8dcc0;box-shadow:inset -2px -2px 0 #0002,0 2px 0 #0006}.shoptabs button.on{background:#241c2e;color:#ffd36b}`;document.head.appendChild(st);}
 applyUpgrades();window.__shopReady=true;updScore();
