@@ -8,7 +8,7 @@ if(!SH.horn)SH.horn={owned:['air'],sel:'air'};if(!SH.radio)SH.radio={owned:[]};
 const GADGETS=[
   {id:'gear',name:'Soft-touch gear',desc:'Oil-damped legs that soak up a firm arrival. Landings feel softer, score better and bounce less.',max:2,cost:[400,900]},
   {id:'charm',name:'Lucky horseshoe',desc:'Bolted to the firewall. Once a flight, a crash becomes a very near miss. It recharges every time you land.',max:1,cost:[1500]},
-  {id:'cannon',name:'Paint cannon',desc:'Fires balloons of paint. Tap PAINT to splat color on hills, beaches, rooftops and the sea. Five colors.',max:1,cost:[800]},
+  {id:'cannon',name:'Paint cannon',desc:'Fires balloons of paint, fast and straight. Tap PAINT to splat color on hills, beaches and the sea. Comes with five target ranges Gus puts up round the islands (they\'re on Bea\'s chart): paint all five targets in a range on one pass for a bonus.',max:1,cost:[800]},
   {id:'hover',name:'Hover fans',desc:'Four lift fans in the wings. Switch on HOVER to stop dead in the air, turn on the spot, and set down on any flat ground. The battery lasts about forty-five seconds and charges on the ground.',max:1,cost:[6000]},
 ];
 /* ---- soft-touch gear: the legs take some of the sink out of every arrival ---- */
@@ -56,17 +56,67 @@ const splatGeo=(()=>{const out=[];for(let v=0;v<4;v++){const parts=[{geo:new THR
   out.push(merge(parts).rotateX(-Math.PI/2));}return out;})();
 const splatMat=c=>new THREE.MeshBasicMaterial({color:c,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.ZeroFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,transparent:true});
 const blobGeo=new THREE.SphereGeometry(1.1,10,8);
-function firePaint(){if(!SH.cannon||mode!=='fly'||paintCD>0)return;paintCD=.28;axes();const c=PAINT_COLS[paintI++%PAINT_COLS.length];
-  const m=new THREE.Mesh(blobGeo,new THREE.MeshBasicMaterial({color:c}));m.position.copy(ac.pos).addScaledVector(_f,4*PLANE_K).addScaledVector(_u,-1.2*PLANE_K);scene.add(m);
-  blobs.push({m,c,v:ac.vel.clone().addScaledVector(_f,22).addScaledVector(_u,-4),t:0});snd.burst(.25,900,.12);}
-function splatAt(x,y,z,c,water){const s=new THREE.Mesh(splatGeo[(Math.random()*4)|0],splatMat(c));const k=5+Math.random()*5;s.scale.set(k,1,k);s.rotation.y=Math.random()*TAU;
-  s.position.set(x,y+.25,z);s.userData={water,age:0};scene.add(s);splats.push(s);while(splats.length>70){const o=splats.shift();scene.remove(o);o.material.dispose();}
-  log.splats=(log.splats||0)+1;if(log.splats===1)toast('Splat!',1);if(log.splats>=25)goal('splat25',true);}
+let splatSeq=0;const _n=new V3(),_up=new V3(0,1,0),_q2=new Q(),_q3=new Q();
+/* the paint leaves the cannon fast and flat (a pressurised balloon), so it goes where you point, not where it drops */
+function firePaint(){if(!SH.cannon||mode!=='fly'||paintCD>0)return;paintCD=.22;axes();const c=PAINT_COLS[paintI++%PAINT_COLS.length];
+  const m=new THREE.Mesh(blobGeo,new THREE.MeshBasicMaterial({color:c}));m.position.copy(ac.pos).addScaledVector(_f,5*PLANE_K).addScaledVector(_u,-1.2*PLANE_K);scene.add(m);
+  blobs.push({m,c,v:ac.vel.clone().addScaledVector(_f,95),t:0});snd.burst(.25,900,.12);}
+/* the ground's slope at a spot, as a normal */
+function groundNormal(x,z){const e=3;return _n.set(surfH(x-e,z)-surfH(x+e,z),2*e,surfH(x,z-e)-surfH(x,z+e)).normalize();}
+/* a splat lies on the surface it hits, and each new one sits a hair above the last so overlapping splats never flicker */
+function splatAt(x,y,z,c,water,n,size){splatSeq++;const lift=.12+(splatSeq%48)*.018;const mat=splatMat(c);mat.polygonOffsetFactor=-2;mat.polygonOffsetUnits=-4-(splatSeq%48)*2;
+  const s=new THREE.Mesh(splatGeo[(Math.random()*4)|0],mat);const k=size||5+Math.random()*5;s.scale.set(k,1,k);
+  const N=n?n.clone():water?new V3(0,1,0):groundNormal(x,z).clone();s.quaternion.copy(_q2.setFromUnitVectors(_up,N)).multiply(_q3.setFromAxisAngle(_up,Math.random()*TAU));
+  s.position.set(x,y,z).addScaledVector(N,lift);s.renderOrder=1+splatSeq%48;s.userData={water,age:0};scene.add(s);splats.push(s);
+  while(splats.length>90){const ix=splats.findIndex(o=>!o.userData.keep);if(ix<0)break;const o=splats.splice(ix,1)[0];if(o.parent)o.parent.remove(o);o.material.dispose();}
+  log.splats=(log.splats||0)+1;if(log.splats===1)toast('Splat!',1);if(log.splats>=25)goal('splat25',true);return s;}
 function updPaint(dt){paintCD=Math.max(0,paintCD-dt);
-  for(let i=blobs.length-1;i>=0;i--){const b=blobs[i];b.t+=dt;b.v.y-=G*dt;b.m.position.addScaledVector(b.v,dt);const p=b.m.position,gh=surfH(p.x,p.z);
-    if(p.y<=Math.max(gh,0)||b.t>12){scene.remove(b.m);b.m.material.dispose();blobs.splice(i,1);if(b.t<=12){const water=groundH(p.x,p.z)<.3;splatAt(p.x,water?0:gh,p.z,b.c,water);
+  for(let i=blobs.length-1;i>=0;i--){const b=blobs[i];b.t+=dt;b.v.y-=G*.35*dt;b.m.position.addScaledVector(b.v,dt);const p=b.m.position,gh=surfH(p.x,p.z);
+    const hitT=typeof targetHit==='function'?targetHit(b):false;
+    if(hitT||p.y<=Math.max(gh,0)||b.t>10){scene.remove(b.m);b.m.material.dispose();blobs.splice(i,1);if(!hitT&&b.t<=10){const water=groundH(p.x,p.z)<.3;splatAt(p.x,water?0:gh,p.z,b.c,water);
       if(Math.hypot(p.x-ac.pos.x,p.z-ac.pos.z)<600)snd.burst(.3,500,.25);}}}
   for(const s of splats){if(!s.userData.water)continue;s.userData.age+=dt;const a=s.userData.age;s.scale.x=s.scale.z=Math.min(14,s.scale.x+dt*.15);if(a>25){s.visible=false;}}}
+/* ---- target ranges: five bullseyes in a row on a few islands (and one floating off Marram). Paint them all on one
+   pass for a bonus. Gus put them up when you bought the cannon; they're on Bea's chart. ---- */
+if(!log.targets)log.targets={};if(!log.ranges)log.ranges={};
+const RANGES=[{id:'ferrow',isle:'ferrow',name:'Ferrow Range'},{id:'tall',isle:'tall',name:'Tallpine Range'},{id:'apple',isle:'apple',name:'Orchard Range'},
+  {id:'salt',isle:'salt',name:'Saltpan Range'},{id:'marram',sea:'marram',name:'Marram Sea Range'}];
+const TARGETS=[];let targetsBuilt=false;const TGT_R=7;
+function buildTargets(){if(targetsBuilt||!SH.cannon)return;targetsBuilt=true;const mat=litify(toon({},false));
+  for(const R of RANGES){const pts=priv(()=>{const out=[];
+      for(let tries=0;tries<40&&out.length<5;tries++){out.length=0;let a;
+        if(R.sea)a=seaNear(R.sea);else{const I=ISLES[R.isle];a=findSpot(I.x,I.z,(I.r||900)*.8,(x,z,h)=>isleAt(x,z)===R.isle&&h>4&&slopeAt(x,z)<.25&&clearOf(x,z,90),()=>rnd(),400);}
+        if(!a)continue;const ang=rnd()*TAU,dx=Math.cos(ang),dz=Math.sin(ang);
+        for(let k=0;k<5;k++){const x=a.x+dx*k*120,z=a.z+dz*k*120,h=groundH(x,z);
+          if(R.sea?h<-3:(h>3&&slopeAt(x,z)<.4&&clearOf(x,z,40)))out.push({x,z,h:R.sea?0:h,dx,dz});else break;}}
+      return out.length===5?out:null;});
+    if(!pts){R.off=true;continue;}R.x=pts[2].x;R.z=pts[2].z;
+    pts.forEach((p,k)=>{const id=R.id+k,g=new THREE.Group(),face=new THREE.Group();
+      const rings=[[TGT_R,0xd2493c],[TGT_R*.78,0xf4f0e6],[TGT_R*.56,0xd2493c],[TGT_R*.34,0xf4f0e6],[TGT_R*.16,0xd2493c]];
+      face.add(new THREE.Mesh(merge([{geo:new THREE.CylinderGeometry(TGT_R+.4,TGT_R+.4,.5,28),m:M([0,-.2,0]),color:0x5a4030},...rings.map(([r,c],i)=>({geo:new THREE.CylinderGeometry(r,r,.12,28),m:M([0,.08+i*.05,0]),color:c}))]),mat));
+      const tilt=R.sea?.35:.6;face.rotation.x=tilt;face.position.y=R.sea?2.2:TGT_R*Math.sin(tilt)+1.6;g.add(face);
+      const legs=R.sea?[{geo:BOX(10,1.2,10),m:M([0,.2,0]),color:0x8a5a34},{geo:BOX(10.4,.4,.6),m:M([0,.9,-5]),color:0x6a4028},{geo:BOX(10.4,.4,.6),m:M([0,.9,5]),color:0x6a4028}]
+        :[-1,1].flatMap(sx=>[{geo:BOX(.7,face.position.y+1,.7),m:M([sx*3.5,(face.position.y+1)/2-1,1.5],[-.2,0,0]),color:0x6a4028}]);
+      g.add(new THREE.Mesh(merge(legs),mat));g.position.set(p.x,p.h,p.z);g.rotation.y=Math.atan2(p.dx,p.dz);scene.add(g);g.updateMatrixWorld(true);
+      const T={id,range:R.id,g,face,x:p.x,y:p.h,z:p.z,spin:0};TARGETS.push(T);T.c=face.getWorldPosition(new V3());T.n=new V3(0,1,0).applyQuaternion(face.getWorldQuaternion(new Q()));
+      if(log.targets[id])splatAt(T.c.x,T.c.y,T.c.z,log.targets[id],false,T.n,TGT_R*.45).userData.keep=1;});}}
+const rangeRun={};
+function targetHit(b){const p=b.m.position;for(const T of TARGETS){const dx=p.x-T.c.x,dz=p.z-T.c.z;if(dx*dx+dz*dz>(TGT_R+12)**2)continue;
+    const rel=_cv.copy(p).sub(T.c),d=rel.dot(T.n);if(d>3.5||d<-2)continue;const rad=rel.addScaledVector(T.n,-d).length();if(rad>TGT_R+.6)continue;
+    const hp=T.c.clone().add(rel);const sp=splatAt(hp.x,hp.y,hp.z,b.c,false,T.n,4+Math.random()*2);sp.userData.keep=1;T.spin=1;
+    const first=!log.targets[T.id],bull=rad<TGT_R*.18;log.targets[T.id]=b.c;let coins=first?10:1,msg=bull?'BULLSEYE!':'Target!';if(bull)coins+=first?20:3;
+    addCoins(coins);addScore(bull?60:25);snd.beep(bull?1760:1320);setTimeout(()=>snd.beep(bull?2349:1568),90);celebrate({x:T.c.x,y:T.c.y+3,z:T.c.z});
+    const R=RANGES.find(q=>q.id===T.range),run=rangeRun[R.id]&&simT-rangeRun[R.id].t0<45?rangeRun[R.id]:(rangeRun[R.id]={t0:simT,hit:new Set()});run.hit.add(T.id);
+    let extra='';if(run.hit.size===5){const firstClear=!log.ranges[R.id];log.ranges[R.id]=1;const bonus=firstClear?100:20;addCoins(bonus);addScore(300);extra=`\n${R.name} cleared! +${bonus} coins`;delete rangeRun[R.id];
+      goal('range1',true);if(RANGES.every(q=>q.off||log.ranges[q.id]))goal('rangeall',true);}
+    else extra=`  ${run.hit.size} of 5 on this pass`;
+    saveL();toast(`${msg} +${coins} coins${extra}`,extra.startsWith('\n')?3:1.6);
+    if(TARGETS.every(q=>log.targets[q.id]))goal('targetsall',true);return true;}
+  return false;}
+anims.push(t=>{for(const T of TARGETS){if(T.spin>0){T.spin=Math.max(0,T.spin-.02);T.face.rotation.y=(1-T.spin)*TAU;}}});
+/* the ranges on Bea's chart: a little bullseye, filled in once you've cleared it */
+{const dm=dropMarks;dropMarks=function(x,P,sc){dm(x,P,sc);if(!SH.cannon)return;buildTargets();for(const R of RANGES){if(R.off)continue;const [a,b]=P(R.x,R.z),done=log.ranges[R.id];
+  for(const [r,c] of [[6,'#241c2e'],[5,done?'#7ae05a':'#d2493c'],[3.4,'#f4f0e6'],[1.8,done?'#7ae05a':'#d2493c']]){x.fillStyle=c;x.beginPath();x.arc(a,b,r*sc,0,TAU);x.fill();}}};}
 /* ---- the extra cockpit switches: HOVER (toggle, with a battery bar) and PAINT (fire) ---- */
 function buildGadgetUI(){let g=$('gad');if(!g){g=document.createElement('div');g.id='gad';$('rcol').insertBefore(g,$('dropUI'));
     g.innerHTML=`<button class="tsw" id="swHover"><b class="lab">HOVER</b><span class="nut"></span><span class="bat"></span><em class="u">ON</em><em class="d">OFF</em><i class="hbat"><i></i></i></button><button id="paintBtn" aria-label="Fire the paint cannon"><b class="lab">PAINT</b><span class="blob"></span></button>`;
@@ -133,7 +183,7 @@ function soundsHTML(row,buy){
   return `<h3>HORNS</h3>${horns}<h3>RADIO STATIONS</h3><p style="font-size:13px;color:var(--ink2)">New stations join the dial up top, after the five you already get.</p>${st}`;}
 function wireGadgetShop(s,onBack,pay,tab){const B=$('cardBody'),again=()=>shopCard(s,onBack,tab);
   B.querySelectorAll('[data-gad]').forEach(b=>b.addEventListener('click',()=>{const u=GADGETS.find(q=>q.id===b.dataset.gad),lv=SH[u.id];if(lv>=u.max||!pay(u.cost[lv]))return;SH[u.id]++;saveL();
-    if(u.id==='charm')charmLeft=1;if(u.id==='hover')hoverE=1;buildGadgetUI();toast(`${u.name}: fitted.`,1.6);again();}));
+    if(u.id==='charm'){charmLeft=1;shoe.visible=true;}if(u.id==='hover')hoverE=1;if(u.id==='cannon'){buildTargets();setTimeout(()=>toast('Gus has put up five target ranges: Ferrow, Tallpine, Applecross, the Saltpans and off Marram. They\'re on Bea\'s chart.',4),400);}buildGadgetUI();toast(`${u.name}: fitted.`,1.6);again();}));
   B.querySelectorAll('[data-horn]').forEach(b=>b.addEventListener('click',()=>{const h=HORNS.find(q=>q[0]===b.dataset.horn);if(!SH.horn.owned.includes(h[0])){if(!pay(h[3]))return;SH.horn.owned.push(h[0]);}SH.horn.sel=h[0];saveL();
     const m=mode;mode='fly';snd.honk();mode=m;again();}));
   B.querySelectorAll('[data-radio]').forEach(b=>b.addEventListener('click',()=>{const S=BUY_STATIONS.find(q=>q.id===b.dataset.radio);if(!pay(S.cost))return;SH.radio.owned.push(S.id);saveL();syncStations();setStation(S.id,true);toast(`Now playing: ${S.fq} ${S.name}`,2);again();}));
@@ -163,3 +213,19 @@ setTimeout(buildGadgetUI,0);
   draw('horn_whale',(P)=>{P('#4a90b8',0,12,16,4);P(I,2,7,11,6);P('#3a4a5a',3,8,9,4);P('#5a6a7a',3,8,6,1);P(I,12,5,3,4);P('#3a4a5a',13,6,1,2);P('#ffffff',5,9,1,1);P('#cfe6ee',6,2,1,4);P('#cfe6ee',4,3,1,2);P('#cfe6ee',8,3,1,2);});
   // radio
   draw('radio',(P)=>{P(I,1,4,14,10);P('#8a5a34',2,5,12,8);P('#e8dcc0',3,6,6,3);P('#d2493c',5,6,1,3);P(I,11,6,2,2);P(I,11,10,2,2);P('#6fe08a',4,11,2,1);P(I,10,1,1,3);P('#c8ccd2',11,0,1,1);});}
+
+setTimeout(buildTargets,0);
+/* ---- the horseshoe hangs in the cabin once you own it, top right of the windshield, swinging with the turns.
+   Gold while it's ready; dull grey once it has saved you, until you land. ---- */
+const shoe=(()=>{const g=new THREE.Group(),it=[],gold=0xe0b24a,K=0x241c2a;
+  const arc=new THREE.TorusGeometry(.032,.009,6,18,Math.PI*1.62).rotateZ(Math.PI/2+Math.PI*.19);it.push({geo:arc,m:M([0,-.105,0]),color:gold});
+  for(let k=0;k<6;k++){const a=Math.PI/2+Math.PI*.19+Math.PI*1.62*(k+.5)/6;it.push({geo:BOX(.006,.006,.022),m:M([Math.cos(a)*.032,-.105+Math.sin(a)*.032,0]),color:K});}
+  for(const sx of [-1,1]){const tx=sx*.03,ty=-.105+.02;it.push({geo:BOX(.003,.11,.003),m:M([tx*.5,(ty+0)/2,0],[0,0,-sx*.27]),color:0xd2493c});}
+  it.push({geo:new THREE.SphereGeometry(.009,8,6),m:M([0,0,0]),color:0xd2493c},{geo:BOX(.02,.01,.004),m:M([0,-.012,.004],[0,0,.5]),color:0xd2493c});
+  const m=new THREE.Mesh(merge(it),new THREE.MeshBasicMaterial({vertexColors:true}));m.scale.setScalar(1.35);g.add(m);g.position.set(.3,.25,-.6);g.visible=!!SH.charm;COCK.add(g);g.userData.m=m;return g;})();
+let shoeA=0,shoeV=0,shoeB=0,shoeBV=0,shoeLast=-1;
+anims.push(t=>{const dt=shoeLast<0?0:clamp(t-shoeLast,0,.1);shoeLast=t;shoe.visible=!!SH.charm;if(!shoe.visible||!COCK.visible)return;
+  const drive=-(ac.w?ac.w.z:0)*6+(ac.bst||0)*.0,driveB=(ac.w?ac.w.x:0)*4;
+  shoeV+=(-14*shoeA-1.6*shoeV+drive)*dt;shoeA+=shoeV*dt;shoeBV+=(-14*shoeB-1.6*shoeBV+driveB)*dt;shoeB+=shoeBV*dt;
+  shoe.rotation.set(clamp(shoeB,-.6,.6)+Math.sin(t*1.1)*.03,0,clamp(shoeA,-.8,.8)+Math.sin(t*.7)*.04);
+  shoe.userData.m.material.color.setHex(charmLeft>0||simT<charmGrace?0xffffff:0x707070);});

@@ -12,13 +12,13 @@ const COIN_IMG=(()=>{const c=document.createElement('canvas');c.width=c.height=8
 function coinTag(n){return `<img src="${COIN_IMG}" alt="coins" style="width:12px;height:12px;image-rendering:pixelated;vertical-align:-1px;margin-right:2px">${n.toLocaleString()}`;}
 function addCoins(n){if(!n)return;log.coins+=n;saveL();updScore();const e=$('score');if(e){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');}}
 const UPG=[
-  {id:'engine',name:'Engine tune-up',desc:'More power: faster climbs and a little more speed.',max:3,cost:[150,350,700]},
-  {id:'speed',name:'Streamlining',desc:'Smoother skin, a finer-pitch prop and wheel spats: a higher top speed.',max:3,cost:[120,300,600]},
+  {id:'engine',name:'Engine tune-up',desc:'More power: faster climbs and more speed. The last three stages are proper racing work.',max:6,cost:[150,350,700,1200,2000,3200]},
+  {id:'speed',name:'Streamlining',desc:'Smoother skin, a finer-pitch prop and wheel spats: a higher top speed.',max:5,cost:[120,300,600,1000,1600]},
   {id:'ceiling',name:'Supercharger',desc:'Keeps the engine breathing in thin air, so you can climb higher.',max:3,cost:[100,250,500],note:()=>`Ceiling now ${Math.round(CEIL*3.28084/100)*100} ft.`},
   {id:'wings',name:'Long wings',desc:'Longer wings: more lift, slower landings, a better climb. You\'ll see them.',max:2,cost:[200,450]},
   {id:'pod',name:'Cargo pod',desc:'A belly pod: one more parcel on every air-drop run.',max:2,cost:[100,250]},
   {id:'guard',name:'Terrain guard',desc:'Watches the ground ahead and pulls you clear before a crash. Level 2 also steers you round rock spires and arches.',max:2,cost:[250,600]},
-  {id:'wind',name:'Bigger tailwind tank',desc:'One more tailwind charge.',max:2,cost:[80,200]},
+  {id:'wind',name:'Bigger tailwind tank',desc:'One more tailwind charge each time. Stack them all for a hurricane.',max:6,cost:[80,200,400,700,1100,1600]},
   {id:'up',name:'Bigger updraft tank',desc:'One more updraft charge.',max:2,cost:[60,160]},
   {id:'quick',name:'Quick refill',desc:'Tailwinds and updrafts come back faster.',max:2,cost:[150,400]},
 ];

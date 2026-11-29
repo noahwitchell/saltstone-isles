@@ -404,17 +404,19 @@ function buildPlane(pal,o={}){
     body.push({geo:BOX(6.0,.14,1.2),m:M([0,2.35,6.0]),color:cream},{geo:BOX(6.0,.15,.3),m:M([0,2.35,6.45]),color:red});
     wheels(.2,1.25,1.0);beam(body,new V3(0,-.9,-2.8),new V3(0,-1.05,-2.8),.1,dark);body.push({geo:new THREE.CylinderGeometry(.3,.3,.2,10).rotateZ(Math.PI/2),m:M([0,-1.07,-2.8]),color:tire});
     props=[[2.7,.85,-3.25],[-2.7,.85,-3.25]];
-  }else if(model==='clipper'){   // the Grand Clipper: a four-engine flying boat with a deep hull, wingtip sponsons and a big triple tail
-    body.push({geo:BOX(2.0,1.9,8.4),m:M([0,0,-.2]),color:cream},{geo:new THREE.SphereGeometry(1.0,12,8).scale(1,.95,1.6),m:M([0,0,-4.3]),color:cream},
-      {geo:BOX(2.02,1.0,8.4),m:M([0,-1.5,-.2]),color:red},{geo:new THREE.ConeGeometry(.75,1.6,4).rotateX(Math.PI/2).rotateZ(Math.PI/4).scale(1.2,.5,1),m:M([0,-1.85,-.4]),color:dimC(red,.8)},
-      {geo:BOX(1.4,.5,.08),m:M([0,.75,-5.05],[-.65,0,0]),color:glass},...[-1,1].map(sx=>({geo:BOX(.06,.35,5.6),m:M([sx*1.01,.35,-.4]),color:glass})));
-    for(let k=0;k<6;k++)for(const sx of [-1,1])body.push({geo:BOX(.07,.22,.18),m:M([sx*1.02,.36,-2.6+k*.95]),color:dark});
-    body.push({geo:tailGeo(4.6,.42,.5),m:M([0,.2,6.2]),color:cream},{geo:BOX(6.2,.14,1.3),m:M([0,.95,8.0]),color:cream});
-    for(const sx of [-1,0,1])body.push({geo:finGeo(sx?1.5:2.2,1.3),m:M([sx*3.0,sx?1.6:1.9,8.1]),color:red});
-    const span=22*wk;wing.push({geo:BOX(span,.22,2.4),m:M([0,1.45,-1.2]),color:cream});for(const sx of [-1,1])wing.push({geo:BOX(.8,.23,2.42),m:M([sx*(span/2-.4),1.45,-1.2]),color:red});
-    for(const sx of [-1,1]){for(const x of [2.6,5.3])nacelle(sx*x,1.3,-2.3,.55,2.8);
-      body.push({geo:BOX(.5,.45,2.2),m:M([sx*7.4,-1.7,-1.1]),color:red},{geo:new THREE.ConeGeometry(.25,.6,6).rotateX(-Math.PI/2),m:M([sx*7.4,-1.7,-2.5]),color:red});beam(body,new V3(sx*7.4,-1.5,-1.1),new V3(sx*7.4,1.35,-1.1),.08,dark);}
-    props=[[2.6,1.3,-3.95],[-2.6,1.3,-3.95],[5.3,1.3,-3.95],[-5.3,1.3,-3.95]];
+  }else if(model==='clipper'){   // the Grand Clipper: a four-engine flying boat. Short deep hull up front, then a long tapering tail boom
+    body.push({geo:BOX(2.0,1.9,5.6),m:M([0,0,-1.6]),color:cream},{geo:new THREE.SphereGeometry(1.0,12,8).scale(1,.95,1.6),m:M([0,0,-4.3]),color:cream},
+      {geo:BOX(2.02,1.0,5.6),m:M([0,-1.5,-1.6]),color:red},{geo:new THREE.ConeGeometry(.75,1.6,4).rotateX(Math.PI/2).rotateZ(Math.PI/4).scale(1.2,.5,1),m:M([0,-1.85,-1.8]),color:dimC(red,.8)},
+      {geo:BOX(1.4,.5,.08),m:M([0,.75,-5.05],[-.65,0,0]),color:glass},...[-1,1].map(sx=>({geo:BOX(.06,.35,4.2),m:M([sx*1.01,.35,-1.9]),color:glass})));
+    for(let k=0;k<4;k++)for(const sx of [-1,1])body.push({geo:BOX(.07,.22,.18),m:M([sx*1.02,.36,-3.4+k*1.0]),color:dark});
+    // the boom: upper and lower halves both taper and sweep up toward the tail, like a real flying-boat hull behind the step
+    body.push({geo:tailGeo(8.6,.2,.32).scale(2.0,1.3,1),m:M([0,.35,5.5]),color:cream},{geo:tailGeo(8.6,.2,.5).scale(2.02,1.7,1),m:M([0,-1.15,5.5]),color:red});
+    body.push({geo:BOX(6.4,.14,1.4),m:M([0,1.0,9.4]),color:cream},{geo:BOX(6.4,.15,.35),m:M([0,1.0,9.95]),color:red});
+    for(const sx of [-1,0,1])body.push({geo:finGeo(sx?1.6:2.4,1.4),m:M([sx*3.1,sx?1.8:2.2,9.5]),color:red});
+    const span=22*wk;wing.push({geo:BOX(span,.22,2.4),m:M([0,1.45,-1.4]),color:cream});for(const sx of [-1,1])wing.push({geo:BOX(.8,.23,2.42),m:M([sx*(span/2-.4),1.45,-1.4]),color:red});
+    for(const sx of [-1,1]){for(const x of [2.6,5.3])nacelle(sx*x,1.3,-2.5,.55,2.8);
+      body.push({geo:BOX(.5,.45,2.2),m:M([sx*7.4,-1.7,-1.3]),color:red},{geo:new THREE.ConeGeometry(.25,.6,6).rotateX(-Math.PI/2),m:M([sx*7.4,-1.7,-2.7]),color:red});beam(body,new V3(sx*7.4,-1.5,-1.3),new V3(sx*7.4,1.35,-1.3),.08,dark);}
+    props=[[2.6,1.3,-4.15],[-2.6,1.3,-4.15],[5.3,1.3,-4.15],[-5.3,1.3,-4.15]];
   }else if(model==='bi'){
     body.push({geo:new THREE.CylinderGeometry(.62,.58,.7,12).rotateX(Math.PI/2),m:M([0,0,-2.1]),color:red});
     body.push({geo:new THREE.ConeGeometry(.24,.4,8).rotateX(-Math.PI/2),m:M([0,0,-2.65]),color:metal});

@@ -66,6 +66,9 @@ const GOALS=[
   {id:'honk',name:'Hello down there',hint:'Honk the horn at three or more people at once.'},
   {id:'visit1',name:'Come on in',hint:'Drop in on an islander at home. Look for the button on a landing card.'},
   {id:'visitall',name:'Everyone knows your name',hint:'Look round every islander\'s home and chat until you know them all.'},
+  {id:'range1',name:'Sharpshooter',hint:'Paint all five targets in one range on a single pass.'},
+  {id:'rangeall',name:'Range master',hint:'Clear every paint target range.'},
+  {id:'targetsall',name:'Every last bullseye',hint:'Paint every target on every range.'},
   {id:'splat25',name:'Splat happy',hint:'Splat 25 balloons of paint with the paint cannon from Gus\'s garage.'},
   {id:'errand',name:'Good neighbour',hint:'Finish an errand for an islander.'},
   {id:'errands',name:'Everybody\'s favourite',hint:'Finish every islander\'s errand.'},
@@ -306,7 +309,7 @@ function updGates(){
 /* tailwind button: three charges, each a 6 s gust that carries you along fast and holds your height.
    Tap again while a gust is blowing and they stack: two gusts go faster, three faster still.
    Charges refill one every 5 s once every gust has died down. */
-const BOOST_V=55,BOOST_T=6,STACK=[0,1,1.7,2.25,2.75,3.2,3.6,3.95];let WIND_N=5,WIND_CD=5;   // Gus can fit bigger tanks and quicker refills
+const BOOST_V=55,BOOST_T=6,STACK=[0,1,1.7,2.25,2.75,3.2,3.6,3.95,4.4,4.9,5.5,6.2];let WIND_N=5,WIND_CD=5;   // Gus can fit bigger tanks and quicker refills
 let windCharges=WIND_N,windCD=0,windUiT=0,windWait=WIND_CD,windPeak=0;
 const glideAlt=(s,d)=>s.elev+AC.gearH+Math.tan(4*DEG)*d;
 function windBlock(){if(ac.ground||mode!=='fly')return 'IN THE AIR';const agl=ac.pos.y-AC.gearH-surfH(ac.pos.x,ac.pos.z);if(agl<40)return 'TOO LOW';
@@ -317,7 +320,7 @@ function useWind(){const b=windBlock();
   if(!ac.gusts)ac.gusts=[];ac.gusts.push(BOOST_T);windCharges--;const n=ac.gusts.length;windPeak=Math.max(windPeak,n);
   windWait=WIND_CD;windCD=windWait;ac.boostT=Math.max(...ac.gusts);
   snd.beep(1320+n*180);setTimeout(()=>snd.beep(1760+n*220),90);
-  toast(n>1?`Tailwind ×${n}!${n>=5?' FULL GALE!':n===3?' A proper gale.':''}`:windCharges?`Tailwind! ${windCharges} left.`:'Last tailwind for now.',1.4);
+  toast(n>1?`Tailwind ×${n}!${n>=9?' HURRICANE!':n>=7?' STORM FORCE!':n>=5?' FULL GALE!':n===3?' A proper gale.':''}`:windCharges?`Tailwind! ${windCharges} left.`:'Last tailwind for now.',1.4);
   if(!log.goals.tailwind&&n>=3)goal('tailwind');if(n>=5)goal('gale5');if(n>=2)tip('windstop','Going too fast? Hold BRAKE in the air and the tailwind stops at once.',1);updWindUI();}
 function updWindUI(){const b=$('wind');if(!b)return;const blk=windBlock(),cool=windCharges<=0,n=(ac.gusts||[]).length,fill=windCharges<WIND_N&&!n;
   b.innerHTML=`<img src="${RICON.wind}" alt="Tailwind">${n>1?'×'+n:''}<span>${'●'.repeat(windCharges)+'○'.repeat(WIND_N-windCharges)}</span>`;
@@ -1222,7 +1225,7 @@ function updateVisuals(dt,t){
   if(dest){beacon.visible=mode==='fly'||mode==='paused';beacon.position.set(dest.x,dest.elev,dest.z);const d=Math.hypot(dest.x-ac.pos.x,dest.z-ac.pos.z);beacon.material.opacity=.13*smooth(500,1600,d);}
   spot.intensity=ac.light&&mode!=='title'?(TOD[tod].lights>0?1.35:.3):0;
   updPAPI();updGates();updWind(dt);updFog();updDrops(dt);updSwitchesFx(dt);updUpdraft(dt);updDecor(dt,t);updPanels();updDog(dt,t);if(typeof updPet==='function')updPet(t);updSpark(dt,t);
-  {const fb=(lookDown?64:camMode==='chase'?58:70)+(ac.bst||0)*6;if(Math.abs(camera.fov-fb)>.05){camera.fov=fb;camera.updateProjectionMatrix();}}
+  {const fb=(lookDown?64:camMode==='chase'?58:70)+Math.min(ac.bst||0,2)*5;if(Math.abs(camera.fov-fb)>.05){camera.fov=fb;camera.updateProjectionMatrix();}}
   sunL.castShadow=settings.shadows;const fo=mode==='title'?ac.pos:camera.position;
   axes();_sc.set(fo.x+_f.x*SHADOW_HALF*.5,surfH(fo.x,fo.z),fo.z+_f.z*SHADOW_HALF*.5);snapShadow(_sc);sunL.target.position.copy(_sc);sunL.position.copy(_sc).addScaledVector(sunDir,1500);
   if(mode==='crashed'){crashT+=dt;smokeBurst.forEach(m=>{m.position.y+=dt*m.userData.v*1.5;m.scale.setScalar(Math.min(.5+crashT*m.userData.v*1.5,6));});}
