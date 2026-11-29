@@ -144,9 +144,10 @@ function petPanel(){const P=settings.pet,S=PET_SPECIES[P.sp];
   return `<h3>YOUR CO-PILOT</h3><div class="who" style="margin:4px 0 8px"><img src="${petPic()}" alt="" style="width:64px;height:64px"><div><input id="petName" value="${petName().replace(/"/g,'&quot;')}" maxlength="14" aria-label="Your co-pilot's name" style="font:inherit;font-size:20px;padding:4px 8px;border:2px solid #241c2e;background:#fff8ec;color:var(--ink);width:170px;-webkit-user-select:text;user-select:text"><span>${S.label.toUpperCase()} · ${(S.cols[P.col]||S.cols[0])[0].toUpperCase()} · SAYS ${PET_SOUNDS[S.snd][0].toUpperCase()}</span></div></div>
     <div class="btns" style="margin:4px 0">${Object.entries(PET_SPECIES).map(([k,s])=>btn(k===P.sp,`data-psp="${k}"`,s.label)).join('')}</div>
     <div class="btns" style="margin:4px 0">${S.cols.map((c,i)=>btn(i===P.col,`data-pcol="${i}" aria-label="${c[0]}"`,c[0],c[1])).join('')}</div>
-    <div style="margin-bottom:10px"></div>`;}
+    ${typeof hatRow==='function'?hatRow():''}<div style="margin-bottom:10px"></div>`;}
 function wirePetPanel(){const B=$('cardBody'),P=settings.pet;
   B.querySelectorAll('[data-psp]').forEach(b=>b.addEventListener('click',()=>{const sp=b.dataset.psp,S=PET_SPECIES[sp],wasDefaultName=Object.values(PET_SPECIES).some(q=>q.name===petName());P.sp=sp;P.col=0;if(wasDefaultName)P.name=S.name;saveS();applyPet();snd.petCall();hangarCard();}));
+  B.querySelectorAll('[data-phat]').forEach(b=>b.addEventListener('click',()=>{SH.hat.sel=b.dataset.phat;saveL();applyHat();hangarCard();}));
   B.querySelectorAll('[data-pcol]').forEach(b=>b.addEventListener('click',()=>{P.col=+b.dataset.pcol;saveS();applyPet();hangarCard();}));
   const n=$('petName');if(n){n.addEventListener('keydown',e=>e.stopPropagation());n.addEventListener('change',()=>{P.name=n.value.trim().slice(0,14)||PET_SPECIES[P.sp].name;saveS();applyPet();});}}
 applyPet();

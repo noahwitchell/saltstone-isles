@@ -14,6 +14,12 @@ function propHit(x,y,z,pad=1.2){if(!SGRID)buildSGrid();const L=SGRID.get(sgKey(M
   else if((x-o.x)**2+(y-o.y)**2+(z-o.z)**2<(o.r+pad)**2)return true;}return false;}
 function flyGate(id,name,x,z,y0,y1,yaw,w,desc){FLYGATES.push({id,name,x,z,y0,y1,nx:Math.cos(yaw),nz:Math.sin(yaw),w,desc});}
 const onIsle=(id,ok,score,n=500)=>{const I=ISLES[id];return findSpot(I.x,I.z,I.r,(x,z,h)=>isleAt(x,z)===id&&ok(x,z,h),score,n);};
+/* far-flung errand finds: some sets start near the person who asked and then trail out across the chain. Those spots
+   come from a private random stream so the rest of the world (which shares rnd()) lays out exactly as before. */
+let PRS=4242;const priv=f=>{const s=rs;rs=PRS;try{return f();}finally{PRS=rs;rs=s;}};
+const spotOn=(id,ok)=>ISLES[id]?priv(()=>onIsle(id,ok,()=>rnd(),700)):null;
+const seaNear=(id,toward)=>{const I=ISLES[id];if(!I)return null;return priv(()=>findSpot(I.x,I.z,(I.r||400)+900,(x,z,h)=>h<-3&&Math.hypot(x-I.x,z-I.z)>(I.r||400)*.7,
+  (x,z)=>toward?-Math.hypot(x-toward.x,z-toward.z)*.08+rnd()*400:rnd(),300));};
 const isleYaw=(id,du=0)=>ISLES[id].rot+du;
 /* a weathered rock spire: stacked, slightly wandering drums, with a white seabird cap */
 function spireAt(it,x,z,y0,top,r0,r1,seed){const n=7;let px=x,pz=z;
@@ -70,7 +76,8 @@ function spireAt(it,x,z,y0,top,r0,r1,seed){const n=7;let px=x,pz=z;
    if(c){const y=c.h;it.push({geo:BOX(22,9,14),m:M([c.x,y+3.5,c.z],[0,.3,0]),color:0xb8443a});rf.push({geo:new THREE.CylinderGeometry(9,9,23,4,1).rotateZ(Math.PI/2),m:M([c.x,y+9,c.z],[0,.3,0],[1,.55,1]),color:0x6a5040});
      for(let k=0;k<4;k++)it.push({geo:new THREE.CylinderGeometry(1.8,1.8,2.6,8).rotateZ(Math.PI/2),m:M([c.x+Math.cos(.3)*(-14),y+1.3,c.z-Math.sin(.3)*(-14)+(k-1.5)*3.2],[0,.3,0]),color:0x8a6a4a});
      lit.push([c.x,y+5,c.z,0xffc25a]);mark('cider',c.x,c.z,y,'The Cider Barn','Red barn, four barrels outside, and a smell you can follow from the air in autumn.');}
-   FINDS.kites=[];const kc=[0xd2493c,0x3f8fc0,0xe8a33a,0x7a4ab8,0x3f8f5a,0xff7a2e,0xf2c84a,0xc2456a];for(let k=0;k<8;k++){const p=onIsle('apple',(x,z,h)=>orchardAt(x,z)&&clearOf(x,z,60),()=>rnd());if(!p)continue;
+   FINDS.kites=[];const kc=[0xd2493c,0x3f8fc0,0xe8a33a,0x7a4ab8,0x3f8f5a,0xff7a2e,0xf2c84a,0xc2456a];const KITE_AWAY=[,,,'heart','salt','mirror','windward','tolly'];for(let k=0;k<8;k++){let p=onIsle('apple',(x,z,h)=>orchardAt(x,z)&&clearOf(x,z,60),()=>rnd());if(!p)continue;
+     if(KITE_AWAY[k])p=spotOn(KITE_AWAY[k],(x,z,h)=>h>2&&slopeAt(x,z)<.45&&clearOf(x,z,60))||p;
      const g=new THREE.Group(),y=p.h+28+rnd()*12;g.scale.setScalar(2.4);g.add(new THREE.Mesh(merge([{geo:BOX(3.4,4.6,.15),m:M([0,0,0],[0,0,Math.PI/4],[1,1,1]),color:kc[k]},{geo:BOX(.12,7,.12),m:M([0,-5.5,0]),color:0xf4efe2},
        ...[0,1,2].map(i=>({geo:BOX(.9,.5,.1),m:M([0,-3.5-i*1.8,0],[0,0,.6]),color:kc[(k+2)%6]}))]),toon({},false)));g.position.set(p.x,y,p.z);scene.add(g);
      const ph=rnd()*6;const fo={x:p.x,y,z:p.z,obj:g,kind:'loop',busy:0};anims.push(t=>{if(fo.busy)return;g.rotation.y=t*.2+ph;g.rotation.z=Math.sin(t*1.3+ph)*.25;g.position.y=y+Math.sin(t*.9+ph)*1.5;});FINDS.kites.push(fo);}}
@@ -125,7 +132,8 @@ function spireAt(it,x,z,y0,top,r0,r1,seed){const n=7;let px=x,pz=z;
    const T=onIsle('lantern',(x,z,h)=>h>4&&clearOf(x,z,60),(x,z,h)=>-Math.hypot(x-I.x,z-I.z));
    if(T){const y=T.h;for(let j=0;j<5;j++)it.push({geo:new THREE.CylinderGeometry(3.2-j*.4,3.4-j*.4,3.4,8),m:M([T.x,y+1.7+j*3.6,T.z]),color:j%2?0xd2493c:0xf4e4c0});lit.push([T.x,y+17,T.z,0xffb05a]);
      mark('lanterntower',T.x,T.z,y,'The Lantern Tower','Five paper storeys. Lit every night for the boats, and on festival night for everyone.');}
-   FINDS.lanterns=[];const lm=new THREE.MeshBasicMaterial({color:0xffb050,fog:false});for(let k=0;k<7;k++){const a=k/7*TAU+.3,r=700+rnd()*500,cx=I.x+Math.cos(a)*r,cz=I.z+Math.sin(a)*r,cy=50+rnd()*70;
+   FINDS.lanterns=[];const lm=new THREE.MeshBasicMaterial({color:0xffb050,fog:false});const LANT_AWAY=[,,'tern','creel','mirror','marram','atoll'];for(let k=0;k<7;k++){const a=k/7*TAU+.3,r=700+rnd()*500;let cx=I.x+Math.cos(a)*r,cz=I.z+Math.sin(a)*r,cy=50+rnd()*70;
+     const LA=ISLES[LANT_AWAY[k]];if(LA){const d=Math.hypot(I.x-LA.x,I.z-LA.z),q=((LA.r||400)+300)/d;cx=LA.x+(I.x-LA.x)*q;cz=LA.z+(I.z-LA.z)*q;cy=Math.max(cy,groundH(cx,cz)+60);}
      const m=new THREE.Mesh(new THREE.BoxGeometry(5.5,7,5.5),lm);scene.add(m);const o={x:cx,y:cy,z:cz};const ph=rnd()*6;
      anims.push(t=>{o.x=cx+Math.sin(t*.03+ph)*60;o.z=cz+Math.cos(t*.025+ph)*60;o.y=(o.base?o.base.cy:cy)+Math.sin(t*.2+ph)*4;m.position.set(o.x,o.y,o.z);m.rotation.y=t*.3;});o.obj=m;o.kind='rise';o.base={cy};FINDS.lanterns.push(o);}}
   /* ---- Greystone: a crane over the terraced pit, and the stone sheds ---- */
@@ -156,11 +164,13 @@ function spireAt(it,x,z,y0,top,r0,r1,seed){const n=7;let px=x,pz=z;
    mark('wreck',w.x,w.z,0,'The Wreck of the Merrow','A coaster that ran onto the bars in a storm. The terns moved in the next morning.');
    for(const [du,dv] of TERN)for(let k=0;k<3;k++){const p=fromUV(I,du+(rnd()-.5)*80,dv+(rnd()-.5)*20),h=groundH(p.x,p.z);if(h<.3)continue;it.push({geo:new THREE.SphereGeometry(1,6,4),m:M([p.x,h+.4,p.z],[0,rnd()*3,0],[1,.6,2]),color:0x8a8890});}}
   /* ---- Marram: Ollie's dad's lobster-pot buoys, scattered by the storm ---- */
-  {const I=ISLES.marram;FINDS.buoys=[];for(let k=0;k<4;k++){const a=k/4*TAU+.4,r=1100+rnd()*700,x=I.x+Math.cos(a)*r,z=I.z+Math.sin(a)*r;if(groundH(x,z)>-1)continue;
+  {const I=ISLES.marram;FINDS.buoys=[];const BUOY_AWAY=[,'heart','puffin','lantern'];for(let k=0;k<4;k++){const a=k/4*TAU+.4,r=1100+rnd()*700;let x=I.x+Math.cos(a)*r,z=I.z+Math.sin(a)*r;
+     if(BUOY_AWAY[k]){const q=seaNear(BUOY_AWAY[k],I);if(q){x=q.x;z=q.z;}}if(groundH(x,z)>-1)continue;
      const m=new THREE.Mesh(merge([{geo:new THREE.SphereGeometry(4,10,7),m:M([0,0,0]),color:0xff6a1e},{geo:BOX(4.2,1.2,4.2),m:M([0,0,0]),color:0xffffff},{geo:BOX(.4,12,.4),m:M([0,7,0]),color:0x2c2833},{geo:BOX(5,3,.2),m:M([2.5,11.5,0]),color:0xffd34a}]),toon({},false));
      m.position.set(x,0,z);scene.add(m);const ph=rnd()*6;const fo={x,y:0,z,obj:m,kind:'ring',ring:0};anims.push(t=>{m.position.y=Math.sin(t*1.3+ph)*.3+fo.ring*Math.abs(Math.sin(t*9))*1.6;m.rotation.z=Math.sin(t+ph)*.15+fo.ring*Math.sin(t*16)*.45;});FINDS.buoys.push(fo);}}
   /* ---- Tallpine: osprey nests on dead snags ---- */
-  {FINDS.nests=[];for(let k=0;k<3;k++){const p=findSpot(1100,-200,1500,(x,z,h)=>isleAt(x,z)==='tall'&&h>60&&h<380&&slopeAt(x,z)<.35&&clearOf(x,z,40),()=>rnd());if(!p)continue;
+  {FINDS.nests=[];const NEST_AWAY=[,'kettle','cascade'];for(let k=0;k<3;k++){let p=findSpot(1100,-200,1500,(x,z,h)=>isleAt(x,z)==='tall'&&h>60&&h<380&&slopeAt(x,z)<.35&&clearOf(x,z,40),()=>rnd());if(!p)continue;
+     if(NEST_AWAY[k])p=spotOn(NEST_AWAY[k],(x,z,h)=>h>40&&slopeAt(x,z)<.35&&clearOf(x,z,40))||p;
      beam(it,new V3(p.x,p.h-1,p.z),new V3(p.x+.6,p.h+36,p.z+.3),1.4,0xf4efe4);for(const a of [0,2.2,4.1])beam(it,new V3(p.x+.4,p.h+24+a,p.z+.2),new V3(p.x+Math.cos(a)*7,p.h+30+a,p.z+Math.sin(a)*7),.5,0xf4efe4);
      it.push({geo:new THREE.CylinderGeometry(6,3.5,3.2,9),m:M([p.x+.6,p.h+37.4,p.z+.3]),color:0xf0c050});const os=new THREE.Group(),om=toon({},false);os.add(new THREE.Mesh(merge([{geo:BOX(2.4,2.4,4),m:M([0,0,0]),color:0xffffff},{geo:BOX(1.2,1.2,1.4),m:M([0,1,-2.4]),color:0xffffff},{geo:BOX(.5,.4,.8),m:M([0,.8,-3.4]),color:0xffc040},{geo:BOX(1.3,.3,1.6),m:M([0,1.1,-2.3]),color:0x2c2833},{geo:BOX(2,.3,2),m:M([0,0,2.6]),color:0x5a4030}]),om));
      const wL=new THREE.Group(),wR=new THREE.Group();wL.add(new THREE.Mesh(merge([{geo:BOX(6,.3,2.4),m:M([-3.2,0,0]),color:0x5a4030},{geo:BOX(2,.32,2.4),m:M([-1.4,.02,0]),color:0xffffff}]),om));wR.add(new THREE.Mesh(merge([{geo:BOX(6,.3,2.4),m:M([3.2,0,0]),color:0x5a4030},{geo:BOX(2,.32,2.4),m:M([1.4,.02,0]),color:0xffffff}]),om));

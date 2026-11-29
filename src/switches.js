@@ -116,7 +116,8 @@ const floatG=new THREE.Group();floatG.visible=false;plane.add(floatG);
     {geo:BOX(.12,.5,.12),m:M([x*.86,.42,.15]),color:0x3a3440},{geo:BOX(.12,.5,.12),m:M([x*.86,.42,-1.9]),color:0x3a3440});}
   const fm=new THREE.Mesh(merge(parts),toon());fm.position.y=-1.8;floatG.add(fm);}
 const FLOAT_H=.75;   // how much higher the plane sits on its floats
-const floatLift=()=>FLOAT_H*ac.floats;
+let PLANE_K=1,ENG_K=1;   // how big the plane is (big planes sit higher and sound deeper)
+const floatLift=()=>FLOAT_H*PLANE_K*ac.floats;
 function setFloats(on){if(on===floatsOn)return;
   if(!on&&ac.ground&&groundH(ac.pos.x,ac.pos.z)<.3){toast('Not while you\'re floating on them!',2);updFunUI();return;}
   floatsOn=on;if(on){snd.hiss();tip('floats','Floats out! You can land on calm water now: same as a runway, gentle and wings level. They add a little drag, so you\'re a touch slower.');}else snd.squelch();updFunUI();}
@@ -127,7 +128,7 @@ function updFloats(dt){if(PLANE_FLOATS){floatsOn=true;ac.floats=1;floatG.visible
 function updFunUI(){$('swSearch').classList.toggle('on',searchOn);$('swSmoke').classList.toggle('on',smokeOn);$('swFloat').classList.toggle('on',floatsOn);updMicUI();}
 $('swSearch').addEventListener('click',()=>{searchOn=!searchOn;snd.flick();updFunUI();if(searchOn)tip('search','Searchlight on. It lights up a circle of ground ahead of you, as bright as midday. Turn to sweep it around; fly lower to bring it closer. Best after dark.');});
 $('swSmoke').addEventListener('click',()=>{smokeOn=!smokeOn;snd.flick();if(smokeOn)snd.hiss(.5);updFunUI();if(smokeOn)tip('smoke','Smoke on! It hangs in the air for a while, so you can draw loops and letters in the sky.');});
-$('swFloat').addEventListener('click',()=>{if(PLANE_FLOATS){toast('The Pelican\'s floats are built in.',1.4);return;}setFloats(!floatsOn);});
+$('swFloat').addEventListener('click',()=>{if(PLANE_FLOATS){toast(`The ${(PLANES.find(p=>p.id===SH.plane.sel)||{}).name||'plane'}'s floats are built in.`,1.4);return;}setFloats(!floatsOn);});
 $('micBtn').addEventListener('pointerdown',e=>{e.preventDefault();keyMic();});
 /* ---- the horn: a little double honk. Folk in town, at drop camps, and the errand goats and sheep nearby jump and
    turn to look up at you; Biscuit joins in ---- */

@@ -389,8 +389,33 @@ function buildPlane(pal,o={}){
       else body.push({geo:new THREE.CylinderGeometry(.33,.33,.2,10).rotateZ(Math.PI/2),m:M([sx*spread,-h-.02,z0]),color:tire});}};
   const tailGeo=(len,wx,wy)=>{const t=BOX(1.0,1.0,len);const p=t.attributes.position;for(let i=0;i<p.count;i++){if(p.getZ(i)>0){p.setX(i,p.getX(i)*wx);p.setY(i,p.getY(i)*wy+.3);}}t.computeVertexNormals();return t;};
   const finGeo=(h,d)=>{const f=BOX(.09,h,d);const p=f.attributes.position;for(let i=0;i<p.count;i++){if(p.getY(i)>0)p.setZ(i,p.getZ(i)*.6+.35);}f.computeVertexNormals();return f;};
-  let propZ=-2.82,propY=-.05;
-  if(model==='bi'){
+  let propZ=-2.82,propY=-.05,props=null;
+  const dimC=(c,k)=>(Math.round(((c>>16)&255)*k)<<16)|(Math.round(((c>>8)&255)*k)<<8)|Math.round((c&255)*k);
+  /* a long rounded nacelle along z, for engines */
+  const nacelle=(x,y,z,r,len,c)=>{body.push({geo:new THREE.CylinderGeometry(r,r*.85,len,12).rotateX(Math.PI/2),m:M([x,y,z]),color:c||cream},{geo:new THREE.CylinderGeometry(r*1.04,r*1.04,.35,12).rotateX(Math.PI/2),m:M([x,y,z-len/2+.1]),color:red},
+    {geo:new THREE.ConeGeometry(r*.4,.5,8).rotateX(-Math.PI/2),m:M([x,y,z-len/2-.2]),color:metal});};
+  if(model==='boom'){   // the Albatross: a twin-boom, twin-engine cargo hauler with a fat pod and clamshell doors
+    body.push({geo:BOX(1.9,1.8,4.6),m:M([0,-.1,-.6]),color:cream},{geo:new THREE.SphereGeometry(.95,12,8).scale(1,.95,1.2),m:M([0,-.1,-2.9]),color:cream},
+      {geo:BOX(1.7,.62,.08),m:M([0,.42,-3.55],[-.6,0,0]),color:glass},...[-1,1].map(sx=>({geo:BOX(.06,.45,1.2),m:M([sx*.96,.35,-2.6]),color:glass})),
+      {geo:BOX(1.92,.24,4.6),m:M([0,-.55,-.6]),color:red},{geo:BOX(1.6,1.5,.5),m:M([0,-.12,1.85]),color:dimC(cream,.82)},{geo:BOX(.05,1.3,.52),m:M([0,-.12,2.1]),color:dark});
+    const span=17*wk;wing.push({geo:BOX(span,.2,2.1),m:M([0,1.0,-.9]),color:cream});for(const sx of [-1,1])wing.push({geo:BOX(.7,.21,2.12),m:M([sx*(span/2-.35),1.0,-.9]),color:red});
+    for(const sx of [-1,1]){const x=sx*2.7;nacelle(x,.85,-1.5,.62,3.0);body.push({geo:BOX(.42,.55,6.6),m:M([x,.85,2.9]),color:cream},{geo:BOX(.44,.14,6.6),m:M([x,.6,2.9]),color:red});
+      body.push({geo:finGeo(1.9,1.4),m:M([x,1.85,5.9]),color:red});}
+    body.push({geo:BOX(6.0,.14,1.2),m:M([0,2.35,6.0]),color:cream},{geo:BOX(6.0,.15,.3),m:M([0,2.35,6.45]),color:red});
+    wheels(.2,1.25,1.0);beam(body,new V3(0,-.9,-2.8),new V3(0,-1.05,-2.8),.1,dark);body.push({geo:new THREE.CylinderGeometry(.3,.3,.2,10).rotateZ(Math.PI/2),m:M([0,-1.07,-2.8]),color:tire});
+    props=[[2.7,.85,-3.25],[-2.7,.85,-3.25]];
+  }else if(model==='clipper'){   // the Grand Clipper: a four-engine flying boat with a deep hull, wingtip sponsons and a big triple tail
+    body.push({geo:BOX(2.0,1.9,8.4),m:M([0,0,-.2]),color:cream},{geo:new THREE.SphereGeometry(1.0,12,8).scale(1,.95,1.6),m:M([0,0,-4.3]),color:cream},
+      {geo:BOX(2.02,1.0,8.4),m:M([0,-1.5,-.2]),color:red},{geo:new THREE.ConeGeometry(.75,1.6,4).rotateX(Math.PI/2).rotateZ(Math.PI/4).scale(1.2,.5,1),m:M([0,-1.85,-.4]),color:dimC(red,.8)},
+      {geo:BOX(1.4,.5,.08),m:M([0,.75,-5.05],[-.65,0,0]),color:glass},...[-1,1].map(sx=>({geo:BOX(.06,.35,5.6),m:M([sx*1.01,.35,-.4]),color:glass})));
+    for(let k=0;k<6;k++)for(const sx of [-1,1])body.push({geo:BOX(.07,.22,.18),m:M([sx*1.02,.36,-2.6+k*.95]),color:dark});
+    body.push({geo:tailGeo(4.6,.42,.5),m:M([0,.2,6.2]),color:cream},{geo:BOX(6.2,.14,1.3),m:M([0,.95,8.0]),color:cream});
+    for(const sx of [-1,0,1])body.push({geo:finGeo(sx?1.5:2.2,1.3),m:M([sx*3.0,sx?1.6:1.9,8.1]),color:red});
+    const span=22*wk;wing.push({geo:BOX(span,.22,2.4),m:M([0,1.45,-1.2]),color:cream});for(const sx of [-1,1])wing.push({geo:BOX(.8,.23,2.42),m:M([sx*(span/2-.4),1.45,-1.2]),color:red});
+    for(const sx of [-1,1]){for(const x of [2.6,5.3])nacelle(sx*x,1.3,-2.3,.55,2.8);
+      body.push({geo:BOX(.5,.45,2.2),m:M([sx*7.4,-1.7,-1.1]),color:red},{geo:new THREE.ConeGeometry(.25,.6,6).rotateX(-Math.PI/2),m:M([sx*7.4,-1.7,-2.5]),color:red});beam(body,new V3(sx*7.4,-1.5,-1.1),new V3(sx*7.4,1.35,-1.1),.08,dark);}
+    props=[[2.6,1.3,-3.95],[-2.6,1.3,-3.95],[5.3,1.3,-3.95],[-5.3,1.3,-3.95]];
+  }else if(model==='bi'){
     body.push({geo:new THREE.CylinderGeometry(.62,.58,.7,12).rotateX(Math.PI/2),m:M([0,0,-2.1]),color:red});
     body.push({geo:new THREE.ConeGeometry(.24,.4,8).rotateX(-Math.PI/2),m:M([0,0,-2.65]),color:metal});
     body.push({geo:BOX(1.05,1.05,2.2),m:M([0,0,-.7]),color:cream});
@@ -435,12 +460,12 @@ function buildPlane(pal,o={}){
         body.push({geo:BOX(.64,.08,5.62),m:M([sx*1.45,-1.58,-.5]),color:cream});for(const zz of [-1.6,.6])beam(body,new V3(sx*.5,-.5,zz),new V3(sx*1.45,-1.6,zz),.08,dark);}}
     else{wheels(.15,1.12,1.0);beam(body,new V3(0,-.5,-2.15),new V3(0,-1.05,-2.15),.08,dark);body.push({geo:new THREE.CylinderGeometry(.28,.28,.18,10).rotateZ(Math.PI/2),m:M([0,-1.07,-2.15]),color:tire});}
   }
-  if(o.pod)body.push({geo:BOX(.8,.55,2.4),m:M([0,model==='racer'?-.75:-.85,-.4]),color:red},{geo:new THREE.ConeGeometry(.38,.6,8).rotateX(-Math.PI/2).scale(1,.7,1),m:M([0,model==='racer'?-.75:-.85,-1.9]),color:red});
+  if(o.pod&&model!=='boom'&&model!=='clipper')body.push({geo:BOX(.8,.55,2.4),m:M([0,model==='racer'?-.75:-.85,-.4]),color:red},{geo:new THREE.ConeGeometry(.38,.6,8).rotateX(-Math.PI/2).scale(1,.7,1),m:M([0,model==='racer'?-.75:-.85,-1.9]),color:red});
   const g=new THREE.Group();
   const bodyM=new THREE.Mesh(merge(body),litify(toon({},false))),wingM=new THREE.Mesh(merge(wing),litify(toon({},false)));
   const blades=new THREE.Mesh(merge([{geo:BOX(.16,2.0,.05),m:M([0,0,0]),color:0x3a3438}]),toon({},false));blades.position.set(0,propY,propZ);
   const disc=new THREE.Mesh(new THREE.CircleGeometry(1.0,18),new THREE.MeshBasicMaterial({color:0xe9e0d0,transparent:true,opacity:.18,depthWrite:false}));disc.position.set(0,propY,propZ-.02);
-  bodyM.castShadow=wingM.castShadow=true;g.add(bodyM,wingM,blades,disc); g.userData={bodyM,wingM,blades,disc}; return g;
+  bodyM.castShadow=wingM.castShadow=true;g.add(bodyM,wingM,blades,disc); g.userData={bodyM,wingM,blades,disc,props:props||[[0,propY,propZ]]}; return g;
 }
 const plane=buildPlane({body:0xf3e7cf,trim:0xd2493c}); scene.add(plane);
 const parked=buildPlane({body:0xe9eef0,trim:0x3f7f8f}); scene.add(parked);
@@ -952,7 +977,7 @@ const COCK=(()=>{const g=new THREE.Group();g.rotation.x=12*DEG;g.visible=false;c
   const B=(w,h,d,p,c,r)=>it.push({geo:BOX(w,h,d),m:M(p,r),color:c}),CY=(rt,rb,h,p,c,r,n=14)=>it.push({geo:new THREE.CylinderGeometry(rt,rb,h,n),m:M(p,r),color:c});
   const pan=0x4e4654,panD=0x3c3542,panL=0x5e5664,blk=0x221d27,trim=0x9a92a0,chrome=0xc8c2cc,cream=0xeee2c4,red=0xd2493c,lea=0x8a5434,leaD=0x5e3622,leaL=0xa66a44;
   // the panel: a face in two tones with a bright top seam, rivets along the top and a darker kick panel below
-  B(2.6,.36,.06,[0,-.48,PZ-.03],pan);B(2.6,.5,.06,[0,-.91,PZ-.03],panD);B(2.6,.018,.064,[0,-.302,PZ-.03],panL);B(2.6,.012,.064,[0,-.662,PZ-.03],blk);
+  B(3.8,.36,.06,[0,-.48,PZ-.03],pan);B(3.8,.7,.06,[0,-1.01,PZ-.03],panD);B(3.8,.018,.064,[0,-.302,PZ-.03],panL);B(3.8,.012,.064,[0,-.662,PZ-.03],blk);
   for(let k=-14;k<=14;k++)B(.012,.012,.008,[k*.085,-.322,PZ+.002],trim);
   // a raised plate behind the six-pack, with a screw in each corner
   B(.7,.42,.012,[0,-.495,PZ+.004],panL);B(.68,.4,.014,[0,-.495,PZ+.006],0x463e4c);for(const sx of [-1,1])for(const sy of [-1,1])B(.014,.014,.01,[sx*.32,-.495+sy*.18,PZ+.014],chrome);
@@ -980,6 +1005,10 @@ const COCK=(()=>{const g=new THREE.Group();g.rotation.x=12*DEG;g.visible=false;c
   B(.05,.8,1.1,[-.68,-.68,-.3],panD);B(.07,.03,1.1,[-.66,-.29,-.3],0x2e2834);B(.012,.3,.78,[-.652,-.5,-.34],leaD);for(const k of [-1,0,1])B(.014,.3,.006,[-.65,-.5,-.34+k*.24],0x4a2a1a);
   B(.08,.06,.46,[-.62,-.4,-.4],lea);CY(.03,.03,.46,[-.62,-.37,-.4],leaL,[HP,0,0],8);
   CY(.02,.02,.02,[-.655,-.33,-.66],chrome,[0,0,HP],8);B(.014,.014,.11,[-.64,-.33,-.61],chrome);B(.02,.02,.03,[-.64,-.33,-.555],blk);
+  // the cabin tub: lower side walls both sides, running back past your shoulders, and a floor, so a wide view (the
+  // tailwind's rush widens it) never shows daylight below the sills
+  B(.05,1.1,1.9,[-.71,-.88,-.1],panD);B(.05,1.1,1.9,[1.06,-.88,-.1],panD);B(.08,.03,1.9,[1.04,-.33,-.1],0x2e2834);B(.012,.3,1.2,[1.03,-.52,-.2],leaD);
+  B(1.8,.05,1.9,[.17,-1.3,-.1],blk);
   // the right seat: just its bottom, running off the bottom-right corner, with your co-pilot sitting on it
   {const x=.74,z=-.34;B(.52,.1,.58,[x,-.57,z],lea);CY(.05,.05,.52,[x,-.57,z-.29],leaL,[0,0,HP],10);B(.52,.01,.01,[x,-.519,z-.25],leaD);B(.54,.06,.6,[x,-.65,z],0x2e2834);}
   const m=new THREE.Mesh(merge(it),litify(toon({},false)));g.add(m);

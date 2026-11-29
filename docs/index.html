@@ -824,8 +824,33 @@ function buildPlane(pal,o={}){
       else body.push({geo:new THREE.CylinderGeometry(.33,.33,.2,10).rotateZ(Math.PI/2),m:M([sx*spread,-h-.02,z0]),color:tire});}};
   const tailGeo=(len,wx,wy)=>{const t=BOX(1.0,1.0,len);const p=t.attributes.position;for(let i=0;i<p.count;i++){if(p.getZ(i)>0){p.setX(i,p.getX(i)*wx);p.setY(i,p.getY(i)*wy+.3);}}t.computeVertexNormals();return t;};
   const finGeo=(h,d)=>{const f=BOX(.09,h,d);const p=f.attributes.position;for(let i=0;i<p.count;i++){if(p.getY(i)>0)p.setZ(i,p.getZ(i)*.6+.35);}f.computeVertexNormals();return f;};
-  let propZ=-2.82,propY=-.05;
-  if(model==='bi'){
+  let propZ=-2.82,propY=-.05,props=null;
+  const dimC=(c,k)=>(Math.round(((c>>16)&255)*k)<<16)|(Math.round(((c>>8)&255)*k)<<8)|Math.round((c&255)*k);
+  /* a long rounded nacelle along z, for engines */
+  const nacelle=(x,y,z,r,len,c)=>{body.push({geo:new THREE.CylinderGeometry(r,r*.85,len,12).rotateX(Math.PI/2),m:M([x,y,z]),color:c||cream},{geo:new THREE.CylinderGeometry(r*1.04,r*1.04,.35,12).rotateX(Math.PI/2),m:M([x,y,z-len/2+.1]),color:red},
+    {geo:new THREE.ConeGeometry(r*.4,.5,8).rotateX(-Math.PI/2),m:M([x,y,z-len/2-.2]),color:metal});};
+  if(model==='boom'){   // the Albatross: a twin-boom, twin-engine cargo hauler with a fat pod and clamshell doors
+    body.push({geo:BOX(1.9,1.8,4.6),m:M([0,-.1,-.6]),color:cream},{geo:new THREE.SphereGeometry(.95,12,8).scale(1,.95,1.2),m:M([0,-.1,-2.9]),color:cream},
+      {geo:BOX(1.7,.62,.08),m:M([0,.42,-3.55],[-.6,0,0]),color:glass},...[-1,1].map(sx=>({geo:BOX(.06,.45,1.2),m:M([sx*.96,.35,-2.6]),color:glass})),
+      {geo:BOX(1.92,.24,4.6),m:M([0,-.55,-.6]),color:red},{geo:BOX(1.6,1.5,.5),m:M([0,-.12,1.85]),color:dimC(cream,.82)},{geo:BOX(.05,1.3,.52),m:M([0,-.12,2.1]),color:dark});
+    const span=17*wk;wing.push({geo:BOX(span,.2,2.1),m:M([0,1.0,-.9]),color:cream});for(const sx of [-1,1])wing.push({geo:BOX(.7,.21,2.12),m:M([sx*(span/2-.35),1.0,-.9]),color:red});
+    for(const sx of [-1,1]){const x=sx*2.7;nacelle(x,.85,-1.5,.62,3.0);body.push({geo:BOX(.42,.55,6.6),m:M([x,.85,2.9]),color:cream},{geo:BOX(.44,.14,6.6),m:M([x,.6,2.9]),color:red});
+      body.push({geo:finGeo(1.9,1.4),m:M([x,1.85,5.9]),color:red});}
+    body.push({geo:BOX(6.0,.14,1.2),m:M([0,2.35,6.0]),color:cream},{geo:BOX(6.0,.15,.3),m:M([0,2.35,6.45]),color:red});
+    wheels(.2,1.25,1.0);beam(body,new V3(0,-.9,-2.8),new V3(0,-1.05,-2.8),.1,dark);body.push({geo:new THREE.CylinderGeometry(.3,.3,.2,10).rotateZ(Math.PI/2),m:M([0,-1.07,-2.8]),color:tire});
+    props=[[2.7,.85,-3.25],[-2.7,.85,-3.25]];
+  }else if(model==='clipper'){   // the Grand Clipper: a four-engine flying boat with a deep hull, wingtip sponsons and a big triple tail
+    body.push({geo:BOX(2.0,1.9,8.4),m:M([0,0,-.2]),color:cream},{geo:new THREE.SphereGeometry(1.0,12,8).scale(1,.95,1.6),m:M([0,0,-4.3]),color:cream},
+      {geo:BOX(2.02,1.0,8.4),m:M([0,-1.5,-.2]),color:red},{geo:new THREE.ConeGeometry(.75,1.6,4).rotateX(Math.PI/2).rotateZ(Math.PI/4).scale(1.2,.5,1),m:M([0,-1.85,-.4]),color:dimC(red,.8)},
+      {geo:BOX(1.4,.5,.08),m:M([0,.75,-5.05],[-.65,0,0]),color:glass},...[-1,1].map(sx=>({geo:BOX(.06,.35,5.6),m:M([sx*1.01,.35,-.4]),color:glass})));
+    for(let k=0;k<6;k++)for(const sx of [-1,1])body.push({geo:BOX(.07,.22,.18),m:M([sx*1.02,.36,-2.6+k*.95]),color:dark});
+    body.push({geo:tailGeo(4.6,.42,.5),m:M([0,.2,6.2]),color:cream},{geo:BOX(6.2,.14,1.3),m:M([0,.95,8.0]),color:cream});
+    for(const sx of [-1,0,1])body.push({geo:finGeo(sx?1.5:2.2,1.3),m:M([sx*3.0,sx?1.6:1.9,8.1]),color:red});
+    const span=22*wk;wing.push({geo:BOX(span,.22,2.4),m:M([0,1.45,-1.2]),color:cream});for(const sx of [-1,1])wing.push({geo:BOX(.8,.23,2.42),m:M([sx*(span/2-.4),1.45,-1.2]),color:red});
+    for(const sx of [-1,1]){for(const x of [2.6,5.3])nacelle(sx*x,1.3,-2.3,.55,2.8);
+      body.push({geo:BOX(.5,.45,2.2),m:M([sx*7.4,-1.7,-1.1]),color:red},{geo:new THREE.ConeGeometry(.25,.6,6).rotateX(-Math.PI/2),m:M([sx*7.4,-1.7,-2.5]),color:red});beam(body,new V3(sx*7.4,-1.5,-1.1),new V3(sx*7.4,1.35,-1.1),.08,dark);}
+    props=[[2.6,1.3,-3.95],[-2.6,1.3,-3.95],[5.3,1.3,-3.95],[-5.3,1.3,-3.95]];
+  }else if(model==='bi'){
     body.push({geo:new THREE.CylinderGeometry(.62,.58,.7,12).rotateX(Math.PI/2),m:M([0,0,-2.1]),color:red});
     body.push({geo:new THREE.ConeGeometry(.24,.4,8).rotateX(-Math.PI/2),m:M([0,0,-2.65]),color:metal});
     body.push({geo:BOX(1.05,1.05,2.2),m:M([0,0,-.7]),color:cream});
@@ -870,12 +895,12 @@ function buildPlane(pal,o={}){
         body.push({geo:BOX(.64,.08,5.62),m:M([sx*1.45,-1.58,-.5]),color:cream});for(const zz of [-1.6,.6])beam(body,new V3(sx*.5,-.5,zz),new V3(sx*1.45,-1.6,zz),.08,dark);}}
     else{wheels(.15,1.12,1.0);beam(body,new V3(0,-.5,-2.15),new V3(0,-1.05,-2.15),.08,dark);body.push({geo:new THREE.CylinderGeometry(.28,.28,.18,10).rotateZ(Math.PI/2),m:M([0,-1.07,-2.15]),color:tire});}
   }
-  if(o.pod)body.push({geo:BOX(.8,.55,2.4),m:M([0,model==='racer'?-.75:-.85,-.4]),color:red},{geo:new THREE.ConeGeometry(.38,.6,8).rotateX(-Math.PI/2).scale(1,.7,1),m:M([0,model==='racer'?-.75:-.85,-1.9]),color:red});
+  if(o.pod&&model!=='boom'&&model!=='clipper')body.push({geo:BOX(.8,.55,2.4),m:M([0,model==='racer'?-.75:-.85,-.4]),color:red},{geo:new THREE.ConeGeometry(.38,.6,8).rotateX(-Math.PI/2).scale(1,.7,1),m:M([0,model==='racer'?-.75:-.85,-1.9]),color:red});
   const g=new THREE.Group();
   const bodyM=new THREE.Mesh(merge(body),litify(toon({},false))),wingM=new THREE.Mesh(merge(wing),litify(toon({},false)));
   const blades=new THREE.Mesh(merge([{geo:BOX(.16,2.0,.05),m:M([0,0,0]),color:0x3a3438}]),toon({},false));blades.position.set(0,propY,propZ);
   const disc=new THREE.Mesh(new THREE.CircleGeometry(1.0,18),new THREE.MeshBasicMaterial({color:0xe9e0d0,transparent:true,opacity:.18,depthWrite:false}));disc.position.set(0,propY,propZ-.02);
-  bodyM.castShadow=wingM.castShadow=true;g.add(bodyM,wingM,blades,disc); g.userData={bodyM,wingM,blades,disc}; return g;
+  bodyM.castShadow=wingM.castShadow=true;g.add(bodyM,wingM,blades,disc); g.userData={bodyM,wingM,blades,disc,props:props||[[0,propY,propZ]]}; return g;
 }
 const plane=buildPlane({body:0xf3e7cf,trim:0xd2493c}); scene.add(plane);
 const parked=buildPlane({body:0xe9eef0,trim:0x3f7f8f}); scene.add(parked);
@@ -1135,7 +1160,10 @@ var townSpots=[];
   let w=0;for(let k=0;k<400&&w<3;k++){const x=(rnd()-.5)*20000,z=(rnd()-.5)*18000;if(!ringSea(x,z,260)||!isSea(x,z,-25))continue;w++;
     const body=new THREE.Mesh(merge([{geo:new THREE.IcosahedronGeometry(1,1),m:M([0,0,0],[0,0,0],[3.2,2.2,13]),color:0x3a4a5a},{geo:BOX(5,.4,2),m:M([0,.2,-12.5]),color:0x3a4a5a},{geo:BOX(.5,1.6,1.6),m:M([0,2,-2]),color:0x3a4a5a}]),toon({},false));scene.add(body);
     const spout=new THREE.Mesh(new THREE.ConeGeometry(1.8,9,7,1,true).rotateX(Math.PI),new THREE.MeshBasicMaterial({color:0xf0f6ff,transparent:true,opacity:.75,depthWrite:false}));scene.add(spout);
-    const ph=rnd()*30,hd=rnd()*TAU;anims.push(t=>{const T=(t+ph)%26,u=T/26,q=hd+t*.01,px=x+Math.cos(q)*180,pz=z+Math.sin(q)*180;const up=T<5?Math.sin(T/5*Math.PI):0;
+    const ph=rnd()*30,hd=rnd()*TAU,W_={px:x,pz:z,breach:-1e9};(window.WHALES||(window.WHALES=[])).push(W_);
+    anims.push(t=>{const T=(t+ph)%26,u=T/26,q=hd+t*.01,px=x+Math.cos(q)*180,pz=z+Math.sin(q)*180;W_.px=px;W_.pz=pz;const up=T<5?Math.sin(T/5*Math.PI):0;
+      const bt=t-W_.breach;if(bt>=0&&bt<6){/* called by the whale-song horn: a full breach, then a big double spout */const b=Math.sin(Math.min(bt/3.2,1)*Math.PI);body.visible=bt<3.4;body.position.set(px,-6+b*17,pz);body.rotation.set(1.1-bt*.7,-q,Math.sin(bt)*.3);
+        const s=bt>2.6?Math.sin(Math.min((bt-2.6)/3,1)*Math.PI)*1.8:0;spout.visible=s>.02;spout.position.set(px,1.5+s*5,pz);spout.scale.set(s,s*1.6,s);return;}
       body.position.set(px,-5+up*5.2,pz);body.rotation.set(-(T/5-.5)*.5*(T<5?1:0),-q,0);body.visible=up>0;const s=T>1&&T<2.6?Math.sin((T-1)/1.6*Math.PI):0;spout.visible=s>.02;spout.position.set(px,1.5+s*5,pz);spout.scale.set(s,s,s);});}
 })();
 
@@ -1360,6 +1388,12 @@ function propHit(x,y,z,pad=1.2){if(!SGRID)buildSGrid();const L=SGRID.get(sgKey(M
   else if((x-o.x)**2+(y-o.y)**2+(z-o.z)**2<(o.r+pad)**2)return true;}return false;}
 function flyGate(id,name,x,z,y0,y1,yaw,w,desc){FLYGATES.push({id,name,x,z,y0,y1,nx:Math.cos(yaw),nz:Math.sin(yaw),w,desc});}
 const onIsle=(id,ok,score,n=500)=>{const I=ISLES[id];return findSpot(I.x,I.z,I.r,(x,z,h)=>isleAt(x,z)===id&&ok(x,z,h),score,n);};
+/* far-flung errand finds: some sets start near the person who asked and then trail out across the chain. Those spots
+   come from a private random stream so the rest of the world (which shares rnd()) lays out exactly as before. */
+let PRS=4242;const priv=f=>{const s=rs;rs=PRS;try{return f();}finally{PRS=rs;rs=s;}};
+const spotOn=(id,ok)=>ISLES[id]?priv(()=>onIsle(id,ok,()=>rnd(),700)):null;
+const seaNear=(id,toward)=>{const I=ISLES[id];if(!I)return null;return priv(()=>findSpot(I.x,I.z,(I.r||400)+900,(x,z,h)=>h<-3&&Math.hypot(x-I.x,z-I.z)>(I.r||400)*.7,
+  (x,z)=>toward?-Math.hypot(x-toward.x,z-toward.z)*.08+rnd()*400:rnd(),300));};
 const isleYaw=(id,du=0)=>ISLES[id].rot+du;
 /* a weathered rock spire: stacked, slightly wandering drums, with a white seabird cap */
 function spireAt(it,x,z,y0,top,r0,r1,seed){const n=7;let px=x,pz=z;
@@ -1416,7 +1450,8 @@ function spireAt(it,x,z,y0,top,r0,r1,seed){const n=7;let px=x,pz=z;
    if(c){const y=c.h;it.push({geo:BOX(22,9,14),m:M([c.x,y+3.5,c.z],[0,.3,0]),color:0xb8443a});rf.push({geo:new THREE.CylinderGeometry(9,9,23,4,1).rotateZ(Math.PI/2),m:M([c.x,y+9,c.z],[0,.3,0],[1,.55,1]),color:0x6a5040});
      for(let k=0;k<4;k++)it.push({geo:new THREE.CylinderGeometry(1.8,1.8,2.6,8).rotateZ(Math.PI/2),m:M([c.x+Math.cos(.3)*(-14),y+1.3,c.z-Math.sin(.3)*(-14)+(k-1.5)*3.2],[0,.3,0]),color:0x8a6a4a});
      lit.push([c.x,y+5,c.z,0xffc25a]);mark('cider',c.x,c.z,y,'The Cider Barn','Red barn, four barrels outside, and a smell you can follow from the air in autumn.');}
-   FINDS.kites=[];const kc=[0xd2493c,0x3f8fc0,0xe8a33a,0x7a4ab8,0x3f8f5a,0xff7a2e,0xf2c84a,0xc2456a];for(let k=0;k<8;k++){const p=onIsle('apple',(x,z,h)=>orchardAt(x,z)&&clearOf(x,z,60),()=>rnd());if(!p)continue;
+   FINDS.kites=[];const kc=[0xd2493c,0x3f8fc0,0xe8a33a,0x7a4ab8,0x3f8f5a,0xff7a2e,0xf2c84a,0xc2456a];const KITE_AWAY=[,,,'heart','salt','mirror','windward','tolly'];for(let k=0;k<8;k++){let p=onIsle('apple',(x,z,h)=>orchardAt(x,z)&&clearOf(x,z,60),()=>rnd());if(!p)continue;
+     if(KITE_AWAY[k])p=spotOn(KITE_AWAY[k],(x,z,h)=>h>2&&slopeAt(x,z)<.45&&clearOf(x,z,60))||p;
      const g=new THREE.Group(),y=p.h+28+rnd()*12;g.scale.setScalar(2.4);g.add(new THREE.Mesh(merge([{geo:BOX(3.4,4.6,.15),m:M([0,0,0],[0,0,Math.PI/4],[1,1,1]),color:kc[k]},{geo:BOX(.12,7,.12),m:M([0,-5.5,0]),color:0xf4efe2},
        ...[0,1,2].map(i=>({geo:BOX(.9,.5,.1),m:M([0,-3.5-i*1.8,0],[0,0,.6]),color:kc[(k+2)%6]}))]),toon({},false)));g.position.set(p.x,y,p.z);scene.add(g);
      const ph=rnd()*6;const fo={x:p.x,y,z:p.z,obj:g,kind:'loop',busy:0};anims.push(t=>{if(fo.busy)return;g.rotation.y=t*.2+ph;g.rotation.z=Math.sin(t*1.3+ph)*.25;g.position.y=y+Math.sin(t*.9+ph)*1.5;});FINDS.kites.push(fo);}}
@@ -1471,7 +1506,8 @@ function spireAt(it,x,z,y0,top,r0,r1,seed){const n=7;let px=x,pz=z;
    const T=onIsle('lantern',(x,z,h)=>h>4&&clearOf(x,z,60),(x,z,h)=>-Math.hypot(x-I.x,z-I.z));
    if(T){const y=T.h;for(let j=0;j<5;j++)it.push({geo:new THREE.CylinderGeometry(3.2-j*.4,3.4-j*.4,3.4,8),m:M([T.x,y+1.7+j*3.6,T.z]),color:j%2?0xd2493c:0xf4e4c0});lit.push([T.x,y+17,T.z,0xffb05a]);
      mark('lanterntower',T.x,T.z,y,'The Lantern Tower','Five paper storeys. Lit every night for the boats, and on festival night for everyone.');}
-   FINDS.lanterns=[];const lm=new THREE.MeshBasicMaterial({color:0xffb050,fog:false});for(let k=0;k<7;k++){const a=k/7*TAU+.3,r=700+rnd()*500,cx=I.x+Math.cos(a)*r,cz=I.z+Math.sin(a)*r,cy=50+rnd()*70;
+   FINDS.lanterns=[];const lm=new THREE.MeshBasicMaterial({color:0xffb050,fog:false});const LANT_AWAY=[,,'tern','creel','mirror','marram','atoll'];for(let k=0;k<7;k++){const a=k/7*TAU+.3,r=700+rnd()*500;let cx=I.x+Math.cos(a)*r,cz=I.z+Math.sin(a)*r,cy=50+rnd()*70;
+     const LA=ISLES[LANT_AWAY[k]];if(LA){const d=Math.hypot(I.x-LA.x,I.z-LA.z),q=((LA.r||400)+300)/d;cx=LA.x+(I.x-LA.x)*q;cz=LA.z+(I.z-LA.z)*q;cy=Math.max(cy,groundH(cx,cz)+60);}
      const m=new THREE.Mesh(new THREE.BoxGeometry(5.5,7,5.5),lm);scene.add(m);const o={x:cx,y:cy,z:cz};const ph=rnd()*6;
      anims.push(t=>{o.x=cx+Math.sin(t*.03+ph)*60;o.z=cz+Math.cos(t*.025+ph)*60;o.y=(o.base?o.base.cy:cy)+Math.sin(t*.2+ph)*4;m.position.set(o.x,o.y,o.z);m.rotation.y=t*.3;});o.obj=m;o.kind='rise';o.base={cy};FINDS.lanterns.push(o);}}
   /* ---- Greystone: a crane over the terraced pit, and the stone sheds ---- */
@@ -1502,11 +1538,13 @@ function spireAt(it,x,z,y0,top,r0,r1,seed){const n=7;let px=x,pz=z;
    mark('wreck',w.x,w.z,0,'The Wreck of the Merrow','A coaster that ran onto the bars in a storm. The terns moved in the next morning.');
    for(const [du,dv] of TERN)for(let k=0;k<3;k++){const p=fromUV(I,du+(rnd()-.5)*80,dv+(rnd()-.5)*20),h=groundH(p.x,p.z);if(h<.3)continue;it.push({geo:new THREE.SphereGeometry(1,6,4),m:M([p.x,h+.4,p.z],[0,rnd()*3,0],[1,.6,2]),color:0x8a8890});}}
   /* ---- Marram: Ollie's dad's lobster-pot buoys, scattered by the storm ---- */
-  {const I=ISLES.marram;FINDS.buoys=[];for(let k=0;k<4;k++){const a=k/4*TAU+.4,r=1100+rnd()*700,x=I.x+Math.cos(a)*r,z=I.z+Math.sin(a)*r;if(groundH(x,z)>-1)continue;
+  {const I=ISLES.marram;FINDS.buoys=[];const BUOY_AWAY=[,'heart','puffin','lantern'];for(let k=0;k<4;k++){const a=k/4*TAU+.4,r=1100+rnd()*700;let x=I.x+Math.cos(a)*r,z=I.z+Math.sin(a)*r;
+     if(BUOY_AWAY[k]){const q=seaNear(BUOY_AWAY[k],I);if(q){x=q.x;z=q.z;}}if(groundH(x,z)>-1)continue;
      const m=new THREE.Mesh(merge([{geo:new THREE.SphereGeometry(4,10,7),m:M([0,0,0]),color:0xff6a1e},{geo:BOX(4.2,1.2,4.2),m:M([0,0,0]),color:0xffffff},{geo:BOX(.4,12,.4),m:M([0,7,0]),color:0x2c2833},{geo:BOX(5,3,.2),m:M([2.5,11.5,0]),color:0xffd34a}]),toon({},false));
      m.position.set(x,0,z);scene.add(m);const ph=rnd()*6;const fo={x,y:0,z,obj:m,kind:'ring',ring:0};anims.push(t=>{m.position.y=Math.sin(t*1.3+ph)*.3+fo.ring*Math.abs(Math.sin(t*9))*1.6;m.rotation.z=Math.sin(t+ph)*.15+fo.ring*Math.sin(t*16)*.45;});FINDS.buoys.push(fo);}}
   /* ---- Tallpine: osprey nests on dead snags ---- */
-  {FINDS.nests=[];for(let k=0;k<3;k++){const p=findSpot(1100,-200,1500,(x,z,h)=>isleAt(x,z)==='tall'&&h>60&&h<380&&slopeAt(x,z)<.35&&clearOf(x,z,40),()=>rnd());if(!p)continue;
+  {FINDS.nests=[];const NEST_AWAY=[,'kettle','cascade'];for(let k=0;k<3;k++){let p=findSpot(1100,-200,1500,(x,z,h)=>isleAt(x,z)==='tall'&&h>60&&h<380&&slopeAt(x,z)<.35&&clearOf(x,z,40),()=>rnd());if(!p)continue;
+     if(NEST_AWAY[k])p=spotOn(NEST_AWAY[k],(x,z,h)=>h>40&&slopeAt(x,z)<.35&&clearOf(x,z,40))||p;
      beam(it,new V3(p.x,p.h-1,p.z),new V3(p.x+.6,p.h+36,p.z+.3),1.4,0xf4efe4);for(const a of [0,2.2,4.1])beam(it,new V3(p.x+.4,p.h+24+a,p.z+.2),new V3(p.x+Math.cos(a)*7,p.h+30+a,p.z+Math.sin(a)*7),.5,0xf4efe4);
      it.push({geo:new THREE.CylinderGeometry(6,3.5,3.2,9),m:M([p.x+.6,p.h+37.4,p.z+.3]),color:0xf0c050});const os=new THREE.Group(),om=toon({},false);os.add(new THREE.Mesh(merge([{geo:BOX(2.4,2.4,4),m:M([0,0,0]),color:0xffffff},{geo:BOX(1.2,1.2,1.4),m:M([0,1,-2.4]),color:0xffffff},{geo:BOX(.5,.4,.8),m:M([0,.8,-3.4]),color:0xffc040},{geo:BOX(1.3,.3,1.6),m:M([0,1.1,-2.3]),color:0x2c2833},{geo:BOX(2,.3,2),m:M([0,0,2.6]),color:0x5a4030}]),om));
      const wL=new THREE.Group(),wR=new THREE.Group();wL.add(new THREE.Mesh(merge([{geo:BOX(6,.3,2.4),m:M([-3.2,0,0]),color:0x5a4030},{geo:BOX(2,.32,2.4),m:M([-1.4,.02,0]),color:0xffffff}]),om));wR.add(new THREE.Mesh(merge([{geo:BOX(6,.3,2.4),m:M([3.2,0,0]),color:0x5a4030},{geo:BOX(2,.32,2.4),m:M([1.4,.02,0]),color:0xffffff}]),om));
@@ -2125,7 +2163,7 @@ const COCK=(()=>{const g=new THREE.Group();g.rotation.x=12*DEG;g.visible=false;c
   const B=(w,h,d,p,c,r)=>it.push({geo:BOX(w,h,d),m:M(p,r),color:c}),CY=(rt,rb,h,p,c,r,n=14)=>it.push({geo:new THREE.CylinderGeometry(rt,rb,h,n),m:M(p,r),color:c});
   const pan=0x4e4654,panD=0x3c3542,panL=0x5e5664,blk=0x221d27,trim=0x9a92a0,chrome=0xc8c2cc,cream=0xeee2c4,red=0xd2493c,lea=0x8a5434,leaD=0x5e3622,leaL=0xa66a44;
   // the panel: a face in two tones with a bright top seam, rivets along the top and a darker kick panel below
-  B(2.6,.36,.06,[0,-.48,PZ-.03],pan);B(2.6,.5,.06,[0,-.91,PZ-.03],panD);B(2.6,.018,.064,[0,-.302,PZ-.03],panL);B(2.6,.012,.064,[0,-.662,PZ-.03],blk);
+  B(3.8,.36,.06,[0,-.48,PZ-.03],pan);B(3.8,.7,.06,[0,-1.01,PZ-.03],panD);B(3.8,.018,.064,[0,-.302,PZ-.03],panL);B(3.8,.012,.064,[0,-.662,PZ-.03],blk);
   for(let k=-14;k<=14;k++)B(.012,.012,.008,[k*.085,-.322,PZ+.002],trim);
   // a raised plate behind the six-pack, with a screw in each corner
   B(.7,.42,.012,[0,-.495,PZ+.004],panL);B(.68,.4,.014,[0,-.495,PZ+.006],0x463e4c);for(const sx of [-1,1])for(const sy of [-1,1])B(.014,.014,.01,[sx*.32,-.495+sy*.18,PZ+.014],chrome);
@@ -2153,6 +2191,10 @@ const COCK=(()=>{const g=new THREE.Group();g.rotation.x=12*DEG;g.visible=false;c
   B(.05,.8,1.1,[-.68,-.68,-.3],panD);B(.07,.03,1.1,[-.66,-.29,-.3],0x2e2834);B(.012,.3,.78,[-.652,-.5,-.34],leaD);for(const k of [-1,0,1])B(.014,.3,.006,[-.65,-.5,-.34+k*.24],0x4a2a1a);
   B(.08,.06,.46,[-.62,-.4,-.4],lea);CY(.03,.03,.46,[-.62,-.37,-.4],leaL,[HP,0,0],8);
   CY(.02,.02,.02,[-.655,-.33,-.66],chrome,[0,0,HP],8);B(.014,.014,.11,[-.64,-.33,-.61],chrome);B(.02,.02,.03,[-.64,-.33,-.555],blk);
+  // the cabin tub: lower side walls both sides, running back past your shoulders, and a floor, so a wide view (the
+  // tailwind's rush widens it) never shows daylight below the sills
+  B(.05,1.1,1.9,[-.71,-.88,-.1],panD);B(.05,1.1,1.9,[1.06,-.88,-.1],panD);B(.08,.03,1.9,[1.04,-.33,-.1],0x2e2834);B(.012,.3,1.2,[1.03,-.52,-.2],leaD);
+  B(1.8,.05,1.9,[.17,-1.3,-.1],blk);
   // the right seat: just its bottom, running off the bottom-right corner, with your co-pilot sitting on it
   {const x=.74,z=-.34;B(.52,.1,.58,[x,-.57,z],lea);CY(.05,.05,.52,[x,-.57,z-.29],leaL,[0,0,HP],10);B(.52,.01,.01,[x,-.519,z-.25],leaD);B(.54,.06,.6,[x,-.65,z],0x2e2834);}
   const m=new THREE.Mesh(merge(it),litify(toon({},false)));g.add(m);
@@ -2281,6 +2323,9 @@ const GOALS=[
   {id:'cave',name:'Sea caver',hint:'Find a secret sea cave. Only floats will get you in.'},
   {id:'caves3',name:'Cave collector',hint:'Find all three secret sea caves.'},
   {id:'honk',name:'Hello down there',hint:'Honk the horn at three or more people at once.'},
+  {id:'visit1',name:'Come on in',hint:'Drop in on an islander at home. Look for the button on a landing card.'},
+  {id:'visitall',name:'Everyone knows your name',hint:'Look round every islander\'s home and chat until you know them all.'},
+  {id:'splat25',name:'Splat happy',hint:'Splat 25 balloons of paint with the paint cannon from Gus\'s garage.'},
   {id:'errand',name:'Good neighbour',hint:'Finish an errand for an islander.'},
   {id:'errands',name:'Everybody\'s favourite',hint:'Finish every islander\'s errand.'},
 ];
@@ -2771,7 +2816,7 @@ function finishLanding(){
   const btns=here.length?[[`Deliver the mail (${here.length})`,()=>deliverAt(s),true]]
     :homeDone?[['Hand in the day',endDay,true]]
     :[['Take off from here',()=>spawnField(s),true],['Practice this landing',()=>spawnApproach(s,td.dirSign)],['Keep taxiing',()=>{hideModal();mode='fly';}]];
-  btns.splice(1,0,...errandBtns(s));if(s.id==='harbor')btns.splice(1,0,["Gus's garage",()=>shopCard(s)]);
+  btns.splice(1,0,...errandBtns(s));if(typeof visitBtns==='function')btns.splice(1,0,...visitBtns(s,()=>fieldCard(s)));if(s.id==='harbor')btns.splice(1,0,["Gus's garage",()=>shopCard(s)]);
   if(s.id==='harbor'&&!mail.active&&DAYS[mail.day-1])btns.splice(1,0,[`Start day ${mail.day} with Mabel`,()=>offerDay(()=>spawnField(s))]);
   showCard(`<h2>${stopped?'Landed at':'Rolled off'} ${s.name}</h2><div class="sub">${isTrip?'TRIP FROM '+stripById(fromId).name.toUpperCase()+' · ':''}${stars(total)}</div>
     <div class="rows"><span class="k">TOUCHDOWN</span><span>${Math.round(fpm)} ft/min at ${Math.round(td.kt)} kt · ${softTxt}</span><span class="s">${stars(soft)}</span>
@@ -2795,7 +2840,7 @@ function deliverAt(s){
       const homeDone=s.id==='harbor'&&!mail.bag.length;
       const nxt=mail.bag.length?`Next stop: <b>${dest.name}</b>.`:homeDone?'That\'s everything. Mabel is waiting to close the day.':'The bag is empty. Head home to Harbor Field.';
       showCard(`<h2>Mail delivered</h2><div class="sub">${log.stamps} STAMPS ON YOUR ROUTE CARD</div>${pick.length?`<p>Picked up: ${pick.map(o=>`<b>${o.item}</b> for ${CHARS[o.to].name.split(' ')[0]}`).join(', ')}.</p>`:''}<p>${nxt}</p>`,
-        homeDone?[['Hand in the day',endDay,true]]:[['Take off',()=>spawnField(s),true],...errandBtns(s),['Look around first',()=>{hideModal();mode='fly';}]]);return;}
+        homeDone?[['Hand in the day',endDay,true]]:[['Take off',()=>spawnField(s),true],...errandBtns(s),...(typeof visitBtns==='function'?visitBtns(s,()=>fieldCard(s)):[]),['Look around first',()=>{hideModal();mode='fly';}]]);return;}
     if(q.kind==='meet'){log.met[q.who]=1;saveL();const c=CHARS[q.who];
       showCard(`<div class="who"><img src="${portrait(q.who)}" alt=""><div><b>${c.name}</b><span>${c.role}</span></div></div><p class="say">“${MEET[q.who]}”</p>`,[['Nice to meet you',step,true]]);return;}
     const it=q.it,c=CHARS[it.to];stamp(1);addScore(100);addCoins(15);
@@ -2970,7 +3015,7 @@ const snd={ctx:null,
     this.ho=c.createOscillator();this.ho.type='triangle';this.ho.frequency.value=470;this.hg=c.createGain();this.hg.gain.value=0;this.ho.connect(this.hg);this.hg.connect(this.master);this.ho.start();music.start();},
   update(rpm,ias,stall,run,rough){if(!this.ctx)return;const t=this.ctx.currentTime;
     this.dv+=(Math.random()-.5)*.02-this.dr*.02;this.dv*=.9;this.dr+=this.dv;const irr=1+this.dr*.6+Math.sin(t*1.7)*.012+Math.sin(t*.43)*.018;
-    const wob=(rough>0?1+Math.sin(t*23)*.08*rough+Math.sin(t*7.3)*.06*rough:1)*irr,f=(36+rpm*62)*wob;
+    const wob=(rough>0?1+Math.sin(t*23)*.08*rough+Math.sin(t*7.3)*.06*rough:1)*irr,f=(36+rpm*62)*wob*(typeof ENG_K!=='undefined'?ENG_K:1);
     this.lfo.frequency.setTargetAtTime(f*.25*(1+this.dr),t,.08);this.lfoG.gain.setTargetAtTime(.14+Math.abs(Math.sin(t*.9))*.12,t,.2);
     this.o1.frequency.setTargetAtTime(f,t,.05);this.o2.frequency.setTargetAtTime(f*.5,t,.05);this.lp.frequency.setTargetAtTime(180+rpm*420,t,.1);
     const cut=rough>0&&Math.sin(t*11)>.6?1-.4*rough:1;
@@ -3272,7 +3317,7 @@ function settingsCard(){
   const mv=[['OFF',0],['SOFT',.5],['ON',1]].map(([n,v])=>`<button data-mv="${v}" class="${(settings.music??.5)==v?'primary':''}">${n}</button>`).join('');
   const st=STATIONS.map(S=>`<button data-st="${S.id}" class="${settings.station===S.id?'primary':''}">${S.fq} ${S.name.toUpperCase()}</button>`).join('');
   const lt=Object.keys(TOD).map(k=>`<button data-lt="${k}" class="${settings.light===k?'primary':''}">${TOD[k].name.toUpperCase()}</button>`).join('');
-  showCard(`<h2>Settings</h2><div class="sub">ASSISTS · TURN THEM OFF ONE AT A TIME AS YOU IMPROVE</div>${rows}<h3>ENGINE VOLUME</h3><div class="btns">${ev}</div><h3>RADIO VOLUME</h3><div class="btns">${mv}</div><h3>RADIO STATION · OR TAP THE DIAL UP TOP WHILE FLYING</h3><div class="btns">${st}</div><h3>SKY · OR TAP THE SUN BUTTON UP TOP</h3><div class="btns">${lt}</div><h3>PIXELS</h3><div class="btns">${px}</div><div class="sub" style="margin-top:14px">BUILD 293f5cd</div>`,[['Back',back,true]]);
+  showCard(`<h2>Settings</h2><div class="sub">ASSISTS · TURN THEM OFF ONE AT A TIME AS YOU IMPROVE</div>${rows}<h3>ENGINE VOLUME</h3><div class="btns">${ev}</div><h3>RADIO VOLUME</h3><div class="btns">${mv}</div><h3>RADIO STATION · OR TAP THE DIAL UP TOP WHILE FLYING</h3><div class="btns">${st}</div><h3>SKY · OR TAP THE SUN BUTTON UP TOP</h3><div class="btns">${lt}</div><h3>PIXELS</h3><div class="btns">${px}</div><div class="sub" style="margin-top:14px">BUILD af988e1</div>`,[['Back',back,true]]);
   const cb=$('cardBody');
   cb.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k;if(k==='tilt'){if(!settings.tilt){settings.tilt=true;saveS();enableTilt().then(()=>{updTiltUI();settingsCard();});}else{settings.tilt=false;saveS();disableTilt();updTiltUI();settingsCard();}return;}settings[k]=!settings[k];saveS();if(k==='sound')snd.setOn(settings.sound);if(k==='fps'){$('fps').hidden=!settings.fps;$('fps').textContent='FPS: measuring…';fpsN=fpsT=0;fpsLast=0;}if(k==='sound')music.setVol();settingsCard();}));
   cb.querySelectorAll('[data-px]').forEach(b=>b.addEventListener('click',()=>{settings.pixels=b.dataset.px;pixMode=settings.pixels;saveS();resize();settingsCard();}));
@@ -3398,14 +3443,14 @@ function updateCam(dt,t){
   if(outside){
     const bf=_c1.copy(_f);bf.y*=.4;if(bf.lengthSq()<.01)bf.set(0,0,-1);bf.normalize();
     const aglC=ac.pos.y-AC.gearH-surfH(ac.pos.x,ac.pos.z);camLow=lerp(camLow,ac.ground||mode==='crashed'?camLow*.98:1-smooth(8,70,aglC),1-Math.exp(-dt*2));
-    const des=_c2.copy(ac.pos).addScaledVector(bf,-15-camLow*5).add(_c3.set(0,4.2+camLow*2.4,0));
+    const CK=typeof PLANE_K!=='undefined'?1+(PLANE_K-1)*.9:1,des=_c2.copy(ac.pos).addScaledVector(bf,(-15-camLow*5)*CK).add(_c3.set(0,(4.2+camLow*2.4)*CK,0));
     const gh=surfH(des.x,des.z)+2;if(des.y<gh)des.y=gh;
     if(snapCam){camPos.copy(des);snapCam=false;}else camPos.lerp(des,1-Math.exp(-dt*4));
     camera.position.copy(camPos);
     if(ac.ground&&ac.u>4){const st=stripAt(ac.pos.x,ac.pos.z);if(!st||st.surf!=='paved')camera.position.y+=(hash2((t*30)|0,1,9)-.5)*.06*Math.min(ac.u/15,1);}
     camera.up.set(0,1,0).lerp(_u,.22).normalize();camera.lookAt(_c3.copy(ac.pos).addScaledVector(_f,6).add(_c2.set(0,1.2-camLow*4.4,0)));
   } else {
-    camera.position.copy(ac.pos).add(_c1.set(0,.5,-.85).applyQuaternion(ac.q));camera.quaternion.copy(ac.q).multiply(tiltQ);
+    camera.position.copy(ac.pos).add(_c1.set(0,.5,-.85).multiplyScalar(typeof PLANE_K!=='undefined'?PLANE_K:1).applyQuaternion(ac.q));camera.quaternion.copy(ac.q).multiply(tiltQ);
     if((ac.stall&&!ac.ground)||ac.rough>.3){camera.position.x+=(hash2((t*40)|0,3,3)-.5)*.04;}
   }
 }
@@ -3429,7 +3474,7 @@ function updateVisuals(dt,t){
   const U=plane.userData;U.bodyM.visible=outside;U.blades.visible=outside;
   COCK.visible=!outside&&!lookDown;if(COCK.visible&&typeof SH!=='undefined'){const md=(SH.plane||{}).sel||'cub',P=PAINTS.find(p=>p[0]===(SH.paint||{}).sel)||PAINTS[0];COCK.userData.hi.visible=md!=='bi'&&md!=='racer';COCK.userData.bi.visible=md==='bi';COCK.userData.wingMat.color.setHex(P[2]);}if(COCK.visible)COCK.userData.throttle.position.z=lerp(COCK.userData.throttle.position.z,COCK_PZ+.06-ac.throttle*.07,1-Math.exp(-dt*12));
   const running=mode!=='crashed';ac.rpm=lerp(ac.rpm,running?.22+ac.throttle*ac.pf*.78+Math.min(ac.ias/60,.3):0,1-Math.exp(-dt*3));
-  ac.prop+=ac.rpm*60*dt;U.blades.rotation.z=ac.prop;U.disc.material.opacity=running?.06+ac.rpm*.2:0;
+  ac.prop+=ac.rpm*60*dt;U.blades.rotation.z=ac.prop;U.disc.material.opacity=running?.06+ac.rpm*.2:0;if(U.extra)for(const e of U.extra){e.b.rotation.z=ac.prop+e.ph;e.d.material.opacity=U.disc.material.opacity;}
   const gh=surfH(ac.pos.x,ac.pos.z),agl=ac.pos.y-AC.gearH-gh;
   blob.visible=mode!=='crashed'&&mode!=='title'&&agl<220;if(blob.visible){plane.updateMatrix();_flat.set(1,0,0,0, 0,0,0,gh+.22, 0,0,1,0, 0,0,0,1);blob.matrix.multiplyMatrices(_flat,plane.matrix);blob.matrixWorld.copy(blob.matrix);
     blob.material.opacity=(settings.shadows?.42:.55)*(1-smooth(4,200,agl))+(ac.ground?.08:0);}
@@ -3467,12 +3512,12 @@ function passGate(g){const now=simT;if(now-(fgLastT[g.id]||-1e9)<12)return;fgLas
 
 /* errands: an islander asks you to find some things (or one thing) and come back and tell them */
 const ERRANDS={
-  buoys:{giver:'ollie',set:'buoys',what:'orange buoys',one:'an orange buoy',ask:"Dad's lobster-pot buoys broke loose in the storm. Four orange ones with little flags, all round the cay somewhere. Can you spot them for me?",thanks:"You found them! I'm going to row out with Dad and get every one. You're officially strip crew now."},
-  nests:{giver:'ada',set:'nests',what:'osprey nests',one:'an osprey nest',ask:"The ospreys are back on Tallpine. Big stick nests on dead trees, three of them if they all came home. Count them for me from up there?",thanks:"All of them came home. I'll write it in the book in my best handwriting."},
-  kites:{giver:'hattie',set:'kites',what:'kites',one:'a kite',ask:"The school kite day got away from us. Eight kites stuck in the orchard trees, flapping about. Find them so I can send the children up ladders?",thanks:"Every one! The children will be thrilled. The trees less so."},
+  buoys:{giver:'ollie',set:'buoys',what:'orange buoys',one:'an orange buoy',ask:"Dad's lobster-pot buoys broke loose in the storm. Four orange ones with little flags. The tide's had them for days, so they could be off any island between here and Lantern Key. Can you spot them for me?",thanks:"You found them! I'm going to row out with Dad and get every one. You're officially strip crew now."},
+  nests:{giver:'ada',set:'nests',what:'osprey nests',one:'an osprey nest',ask:"The ospreys are back. Three pairs, and they never all nest on the same island: one's on Tallpine, the others went further out. Big stick nests on dead trees. Count them for me from up there?",thanks:"All of them came home. I'll write it in the book in my best handwriting."},
+  kites:{giver:'hattie',set:'kites',what:'kites',one:'a kite',ask:"The school kite day got away from us. A gust took all eight kites. A few are stuck in the orchard, but the rest blew out over the water, island to island. Find every one so I can send the children up ladders?",thanks:"Every one! The children will be thrilled. The trees less so."},
   goats:{giver:'tam',set:'goats',what:'goats',one:'a goat',ask:"Five of my goats went over the bridge and down the canyon ledges. White ones. Spot them and I'll go and talk them home.",thanks:"Five goats! They'll pretend they weren't lost. Goats are like that."},
   cairns:{giver:'kit',set:'cairns',what:'trail cairns',one:'a cairn',ask:"I've built four cairns with orange flags to mark the high trail. I need to know they're all still standing after the wind. Have a look?",thanks:"All four standing. That's the trail open for summer, then."},
-  lanterns:{giver:'lu',set:'lanterns',what:'paper lanterns',one:'a lantern',ask:"Seven festival lanterns floated off last night. They're still up there, glowing, drifting round the key. Find them all and I'll light you one of your own.",thanks:"Seven! Every lantern came home. This one is yours, pilot. Hang it in your cockpit."},
+  lanterns:{giver:'lu',set:'lanterns',what:'paper lanterns',one:'a lantern',ask:"Seven festival lanterns floated off last night. A couple are still drifting round the key, but the wind carried the rest out to sea, island to island. Find them all and I'll light you one of your own.",thanks:"Seven! Every lantern came home. This one is yours, pilot. Hang it in your cockpit."},
   sheep:{giver:'agnes',set:'sheep',what:'red sheep',one:'a red sheep',ask:"My ewes are marked red so I can find them. Three have wandered off along the ridge. You'll see them better than I will.",thanks:"That's my three. I'll take the dog out. Not your dog. Mine's less clever."},
   heart:{giver:'lio',sight:'heart',what:'the heart-shaped island',ask:"Sailors talk about an island shaped like a heart, somewhere between Ferrow and Applecross. I'd love to paint it. Find it and come and tell me?",thanks:"A heart! Just as they said. I'll paint it from your description. Then I'll paint it again."},
   meteor:{giver:'odile',sight:'meteor',what:'the fallen star',ask:"Desmond on the Saltpans says a star fell there once. A real meteorite would be wonderful. Find it and report back?",thanks:"A ring of scorched stone and a black heart in the middle. That's a meteorite. I'm writing to three universities."},
@@ -3529,7 +3574,7 @@ function errandBtns(s){const out=[];
   if(!out.length&&mode!=='title'){const id=Object.keys(ERRANDS).find(k=>{const e=ERRANDS[k];return CHARS[e.giver].home===s.id&&errState(k).st==='new'&&(!e.sight||!log.sights[e.sight]);});
     if(id)out.push([`${CHARS[ERRANDS[id].giver].name.split(' ')[0]} has a favour to ask`,()=>offerErrand(id,s)]);}
   return out;}
-const afterBtns=s=>[['Take off',()=>spawnField(s),true],['Look around first',()=>{hideModal();mode='fly';}]];
+const afterBtns=s=>[['Take off',()=>spawnField(s),true],...(typeof visitBtns==='function'?visitBtns(s,()=>fieldCard(s)):[]),['Look around first',()=>{hideModal();mode='fly';}]];
 function offerErrand(id,s){const e=ERRANDS[id],c=CHARS[e.giver],meet=!log.met[e.giver];if(meet){log.met[e.giver]=1;saveL();}
   showCard(`<div class="who"><img src="${portrait(e.giver)}" alt=""><div><b>${c.name}</b><span>${c.role}</span></div></div>${meet?`<p class="say">“${MEET[e.giver]}”</p>`:''}<p class="say">“${e.ask}”</p>`,
     [['I\'ll keep an eye out',()=>{errState(id).st='active';saveL();updErrandUI();toast(`Errand: ${errLine(id)}. Stuck? Tap Biscuit's button up top for a clue.`,3);showCard(`<h2>Errand accepted</h2><p>${e.set?`Find all ${FINDS[e.set].length} ${e.what}`:`Find ${e.what}`}, then land back here and report to ${c.name.split(' ')[0]}. Fly low and slow near them. Stuck? Tap Biscuit's button at the top of the screen and Biscuit will point the right way.</p>`,afterBtns(s));},true],
@@ -3695,7 +3740,7 @@ const streaks=(()=>{const SRC=[[-5.2,.8,.3,1],[5.2,.8,.3,1],[-5.2,.95,.3,1],[5.2
    new version. When the game comes back to the front (and every ten minutes), check the build number on the site; if
    it's changed, reload straight away from the title screen, or offer a one-tap update in flight (the flight is saved
    first, so "Pick up where you left off" puts you right back) */
-const BUILD_ID='293f5cd';let updOffered=false;
+const BUILD_ID='af988e1';let updOffered=false;
 function checkUpdate(){if(!/^https?:/.test(location.protocol)||/claude/.test(location.hostname))return;
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{v=v&&v.trim();if(!v||v===BUILD_ID||v.length>12)return;
     if(mode==='title'){location.reload();return;}if(updOffered)return;updOffered=true;
@@ -3983,7 +4028,8 @@ const floatG=new THREE.Group();floatG.visible=false;plane.add(floatG);
     {geo:BOX(.12,.5,.12),m:M([x*.86,.42,.15]),color:0x3a3440},{geo:BOX(.12,.5,.12),m:M([x*.86,.42,-1.9]),color:0x3a3440});}
   const fm=new THREE.Mesh(merge(parts),toon());fm.position.y=-1.8;floatG.add(fm);}
 const FLOAT_H=.75;   // how much higher the plane sits on its floats
-const floatLift=()=>FLOAT_H*ac.floats;
+let PLANE_K=1,ENG_K=1;   // how big the plane is (big planes sit higher and sound deeper)
+const floatLift=()=>FLOAT_H*PLANE_K*ac.floats;
 function setFloats(on){if(on===floatsOn)return;
   if(!on&&ac.ground&&groundH(ac.pos.x,ac.pos.z)<.3){toast('Not while you\'re floating on them!',2);updFunUI();return;}
   floatsOn=on;if(on){snd.hiss();tip('floats','Floats out! You can land on calm water now: same as a runway, gentle and wings level. They add a little drag, so you\'re a touch slower.');}else snd.squelch();updFunUI();}
@@ -3994,7 +4040,7 @@ function updFloats(dt){if(PLANE_FLOATS){floatsOn=true;ac.floats=1;floatG.visible
 function updFunUI(){$('swSearch').classList.toggle('on',searchOn);$('swSmoke').classList.toggle('on',smokeOn);$('swFloat').classList.toggle('on',floatsOn);updMicUI();}
 $('swSearch').addEventListener('click',()=>{searchOn=!searchOn;snd.flick();updFunUI();if(searchOn)tip('search','Searchlight on. It lights up a circle of ground ahead of you, as bright as midday. Turn to sweep it around; fly lower to bring it closer. Best after dark.');});
 $('swSmoke').addEventListener('click',()=>{smokeOn=!smokeOn;snd.flick();if(smokeOn)snd.hiss(.5);updFunUI();if(smokeOn)tip('smoke','Smoke on! It hangs in the air for a while, so you can draw loops and letters in the sky.');});
-$('swFloat').addEventListener('click',()=>{if(PLANE_FLOATS){toast('The Pelican\'s floats are built in.',1.4);return;}setFloats(!floatsOn);});
+$('swFloat').addEventListener('click',()=>{if(PLANE_FLOATS){toast(`The ${(PLANES.find(p=>p.id===SH.plane.sel)||{}).name||'plane'}'s floats are built in.`,1.4);return;}setFloats(!floatsOn);});
 $('micBtn').addEventListener('pointerdown',e=>{e.preventDefault();keyMic();});
 /* ---- the horn: a little double honk. Folk in town, at drop camps, and the errand goats and sheep nearby jump and
    turn to look up at you; Biscuit joins in ---- */
@@ -4287,9 +4333,10 @@ function petPanel(){const P=settings.pet,S=PET_SPECIES[P.sp];
   return `<h3>YOUR CO-PILOT</h3><div class="who" style="margin:4px 0 8px"><img src="${petPic()}" alt="" style="width:64px;height:64px"><div><input id="petName" value="${petName().replace(/"/g,'&quot;')}" maxlength="14" aria-label="Your co-pilot's name" style="font:inherit;font-size:20px;padding:4px 8px;border:2px solid #241c2e;background:#fff8ec;color:var(--ink);width:170px;-webkit-user-select:text;user-select:text"><span>${S.label.toUpperCase()} · ${(S.cols[P.col]||S.cols[0])[0].toUpperCase()} · SAYS ${PET_SOUNDS[S.snd][0].toUpperCase()}</span></div></div>
     <div class="btns" style="margin:4px 0">${Object.entries(PET_SPECIES).map(([k,s])=>btn(k===P.sp,`data-psp="${k}"`,s.label)).join('')}</div>
     <div class="btns" style="margin:4px 0">${S.cols.map((c,i)=>btn(i===P.col,`data-pcol="${i}" aria-label="${c[0]}"`,c[0],c[1])).join('')}</div>
-    <div style="margin-bottom:10px"></div>`;}
+    ${typeof hatRow==='function'?hatRow():''}<div style="margin-bottom:10px"></div>`;}
 function wirePetPanel(){const B=$('cardBody'),P=settings.pet;
   B.querySelectorAll('[data-psp]').forEach(b=>b.addEventListener('click',()=>{const sp=b.dataset.psp,S=PET_SPECIES[sp],wasDefaultName=Object.values(PET_SPECIES).some(q=>q.name===petName());P.sp=sp;P.col=0;if(wasDefaultName)P.name=S.name;saveS();applyPet();snd.petCall();hangarCard();}));
+  B.querySelectorAll('[data-phat]').forEach(b=>b.addEventListener('click',()=>{SH.hat.sel=b.dataset.phat;saveL();applyHat();hangarCard();}));
   B.querySelectorAll('[data-pcol]').forEach(b=>b.addEventListener('click',()=>{P.col=+b.dataset.pcol;saveS();applyPet();hangarCard();}));
   const n=$('petName');if(n){n.addEventListener('keydown',e=>e.stopPropagation());n.addEventListener('change',()=>{P.name=n.value.trim().slice(0,14)||PET_SPECIES[P.sp].name;saveS();applyPet();});}}
 applyPet();
@@ -4308,22 +4355,25 @@ const COIN_IMG=(()=>{const c=document.createElement('canvas');c.width=c.height=8
 function coinTag(n){return `<img src="${COIN_IMG}" alt="coins" style="width:12px;height:12px;image-rendering:pixelated;vertical-align:-1px;margin-right:2px">${n.toLocaleString()}`;}
 function addCoins(n){if(!n)return;log.coins+=n;saveL();updScore();const e=$('score');if(e){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');}}
 const UPG=[
-  {id:'engine',name:'Engine tune-up',desc:'More power: faster climbs and a little more speed.',max:3,cost:[100,180,280]},
-  {id:'speed',name:'Streamlining',desc:'Smoother skin, a finer-pitch prop and wheel spats: a higher top speed.',max:3,cost:[90,170,260]},
-  {id:'ceiling',name:'Supercharger',desc:'Keeps the engine breathing in thin air, so you can climb higher.',max:3,cost:[80,160,240],note:()=>`Ceiling now ${Math.round(CEIL*3.28084/100)*100} ft.`},
-  {id:'wings',name:'Long wings',desc:'Longer wings: more lift, slower landings, a better climb. You\'ll see them.',max:2,cost:[120,220]},
-  {id:'pod',name:'Cargo pod',desc:'A belly pod: one more parcel on every air-drop run.',max:2,cost:[70,150]},
-  {id:'guard',name:'Terrain guard',desc:'Watches the ground ahead and pulls you clear before a crash. Level 2 also steers you round rock spires and arches.',max:2,cost:[120,220]},
-  {id:'wind',name:'Bigger tailwind tank',desc:'One more tailwind charge.',max:2,cost:[60,140]},
-  {id:'up',name:'Bigger updraft tank',desc:'One more updraft charge.',max:2,cost:[50,120]},
-  {id:'quick',name:'Quick refill',desc:'Tailwinds and updrafts come back faster.',max:2,cost:[80,160]},
+  {id:'engine',name:'Engine tune-up',desc:'More power: faster climbs and a little more speed.',max:3,cost:[150,350,700]},
+  {id:'speed',name:'Streamlining',desc:'Smoother skin, a finer-pitch prop and wheel spats: a higher top speed.',max:3,cost:[120,300,600]},
+  {id:'ceiling',name:'Supercharger',desc:'Keeps the engine breathing in thin air, so you can climb higher.',max:3,cost:[100,250,500],note:()=>`Ceiling now ${Math.round(CEIL*3.28084/100)*100} ft.`},
+  {id:'wings',name:'Long wings',desc:'Longer wings: more lift, slower landings, a better climb. You\'ll see them.',max:2,cost:[200,450]},
+  {id:'pod',name:'Cargo pod',desc:'A belly pod: one more parcel on every air-drop run.',max:2,cost:[100,250]},
+  {id:'guard',name:'Terrain guard',desc:'Watches the ground ahead and pulls you clear before a crash. Level 2 also steers you round rock spires and arches.',max:2,cost:[250,600]},
+  {id:'wind',name:'Bigger tailwind tank',desc:'One more tailwind charge.',max:2,cost:[80,200]},
+  {id:'up',name:'Bigger updraft tank',desc:'One more updraft charge.',max:2,cost:[60,160]},
+  {id:'quick',name:'Quick refill',desc:'Tailwinds and updrafts come back faster.',max:2,cost:[150,400]},
 ];
-/* planes: stats multiply the Puddle Jumper's. pips = speed, climb, agility, gentle landings (1-5) */
+/* planes: stats multiply the Puddle Jumper's. pips = speed, climb, agility, gentle landings (1-5). K = how big it is
+   (it sits taller, the camera stands further back), eng = engine pitch (big engines sound deeper) */
 const PLANES=[
   {id:'cub',name:'Puddle Jumper',cost:0,desc:'The old faithful. Steady, forgiving, good at everything.',T:1,cd:1,S:1,vp:0,roll:1,pitch:1,mass:1,parcels:0,pips:[3,3,3,4]},
-  {id:'bi',name:'Bluebird',cost:250,desc:'A biplane. Slow and floaty, and it rolls and loops like nothing else.',T:.95,cd:1.3,S:1.3,vp:-6,roll:1.6,pitch:1.35,mass:.95,parcels:0,pips:[2,3,5,5]},
-  {id:'float',name:'Pelican',cost:350,desc:'A big floatplane. Lands on any calm water and carries two extra parcels for air drops. Gus swears there are sea caves only a floatplane can get into.',T:1.18,cd:1.2,S:1.3,vp:-2,roll:.85,pitch:.9,mass:1.12,parcels:2,floats:true,pips:[2,3,2,4]},
-  {id:'racer',name:'Gannet',cost:450,desc:'A low-wing racer. Fast and slippery. It lands hot, so mind your speed.',T:1.3,cd:.68,S:.85,vp:20,roll:1.35,pitch:1.05,mass:1,parcels:0,pips:[5,4,4,2]},
+  {id:'bi',name:'Bluebird',cost:600,desc:'A biplane. Slow and floaty, and it rolls and loops like nothing else.',T:.95,cd:1.3,S:1.3,vp:-6,roll:1.6,pitch:1.35,mass:.95,parcels:0,pips:[2,3,5,5]},
+  {id:'float',name:'Pelican',cost:1200,K:1.35,eng:.85,desc:'A big, heavy floatplane. Lands on any calm water and carries two extra parcels for air drops. Gus swears there are sea caves only a floatplane can get into.',T:1.5,cd:1.35,S:1.75,vp:-3,roll:.7,pitch:.78,mass:1.6,parcels:2,floats:true,pips:[2,3,2,4]},
+  {id:'racer',name:'Gannet',cost:1800,desc:'A low-wing racer. Fast and slippery. It lands hot, so mind your speed.',T:1.3,cd:.68,S:.85,vp:20,roll:1.35,pitch:1.05,mass:1,parcels:0,pips:[5,4,4,2]},
+  {id:'boom',name:'Albatross',cost:4000,K:1.75,eng:.62,twin:true,desc:'A twin-boom, twin-engine cargo hauler with a belly like a barn. Slow to turn, slow to stop, and it carries four extra parcels. You\'ll want a long runway.',T:2.6,cd:1.75,S:3.1,vp:-6,roll:.5,pitch:.55,mass:3.3,parcels:4,pips:[2,2,1,3]},
+  {id:'clipper',name:'Grand Clipper',cost:9000,K:1.9,eng:.5,desc:'A four-engine flying boat, the biggest thing in the sky. Lands on the sea or a runway, carries six extra parcels, and turns like a cathedral. Save up.',T:4.4,cd:2.4,S:4.6,vp:-10,roll:.36,pitch:.42,mass:5.2,parcels:6,floats:true,pips:[2,1,1,3]},
 ];
 
 const PAINTS=[['classic','Classic',0xf3e7cf,0xd2493c,0],['sky','Sky blue',0xdcecf6,0x2f6fb0,40],['forest','Forest',0xe8e4c8,0x2f6a3a,40],['sunset','Sunset',0xffe2b8,0xe2703f,40],
@@ -4334,10 +4384,18 @@ function applyUpgrades(){
   const PL=PLANES.find(p=>p.id===SH.plane.sel)||PLANES[0];
   WIND_N=5+SH.wind;UP_N=5+SH.up;WIND_CD=[5,3.8,2.8][SH.quick];UP_CD=[6,4.6,3.4][SH.quick];windCharges=Math.min(windCharges,WIND_N);if(windWait>WIND_CD)windWait=WIND_CD;upCharges=Math.min(upCharges,UP_N);
   AC.Tmax=AC0.Tmax*PL.T*(1+.09*SH.engine);AC.CD0=AC0.CD0*PL.cd*(1-.08*SH.speed);AC.Vp=AC0.Vp+PL.vp+5*SH.speed;
-  AC.S=AC0.S*PL.S*(1+.08*SH.wings);AC.span=AC0.span*(1+.12*SH.wings);AC.Kr=AC0.Kr*PL.roll;AC.Ke=AC0.Ke*PL.pitch;AC.mass=AC0.mass*PL.mass;
-  CEIL=[1500,2300,3200,4500][SH.ceiling];PARCEL_SPARE=2+(PL.parcels||0)+SH.pod;PLANE_FLOATS=!!PL.floats;if(!PLANE_FLOATS&&typeof floatsOn!=='undefined'&&floatsOn&&ac.ground)setFloats(false);
-  const P=PAINTS.find(p=>p[0]===SH.paint.sel)||PAINTS[0],np=buildPlane({body:P[2],trim:P[3]},{model:PL.id,wingK:1+.12*SH.wings,spats:SH.speed>=1&&PL.id!=='float',pod:SH.pod>0}),U=plane.userData,N_=np.userData;
-  U.bodyM.geometry.dispose();U.bodyM.geometry=N_.bodyM.geometry;U.wingM.geometry.dispose();U.wingM.geometry=N_.wingM.geometry;U.blades.position.copy(N_.blades.position);U.disc.position.copy(N_.disc.position);
+  PLANE_K=PL.K||1;ENG_K=PL.eng||1;plane.scale.setScalar(PLANE_K);AC.gearH=AC0.gearH*PLANE_K;
+  AC.S=AC0.S*PL.S*(1+.08*SH.wings);AC.span=AC0.span*(1+.12*SH.wings)*({boom:1.62,clipper:2.1}[PL.id]||1)*PLANE_K;
+  /* contact points (wheels, wingtips, nose, tail) grow with the plane */
+  if(!window.GEAR0){window.GEAR0=GEAR.map(v=>v.clone());window.BODY0=BODY.map(v=>v.clone());}
+  GEAR.forEach((v,i)=>v.copy(GEAR0[i]).multiplyScalar(PLANE_K));BODY.forEach((v,i)=>{v.copy(BODY0[i]).multiplyScalar(PLANE_K);if(i<2)v.x=Math.sign(v.x)*AC.span/2;});AC.Kr=AC0.Kr*PL.roll;AC.Ke=AC0.Ke*PL.pitch;AC.mass=AC0.mass*PL.mass;
+  CEIL=[1500,2300,3200,4500][SH.ceiling];PARCEL_SPARE=2+(PL.parcels||0)+SH.pod;const hadFloats=PLANE_FLOATS;PLANE_FLOATS=!!PL.floats;if(!PLANE_FLOATS&&typeof floatsOn!=='undefined'&&floatsOn&&ac.ground){setFloats(false);if(hadFloats){ac.floats=0;floatG.visible=false;}}
+  const P=PAINTS.find(p=>p[0]===SH.paint.sel)||PAINTS[0],np=buildPlane({body:P[2],trim:P[3]},{model:PL.id,wingK:1+.12*SH.wings,spats:SH.speed>=1&&!PL.floats,pod:SH.pod>0}),U=plane.userData,N_=np.userData;
+  U.bodyM.geometry.dispose();U.bodyM.geometry=N_.bodyM.geometry;U.wingM.geometry.dispose();U.wingM.geometry=N_.wingM.geometry;
+  /* one prop per engine: the plane's own prop goes on the first, spares are made for the rest */
+  const pp=N_.props;U.blades.position.set(...pp[0]);U.disc.position.set(pp[0][0],pp[0][1],pp[0][2]-.02);if(!U.extra)U.extra=[];
+  while(U.extra.length<pp.length-1){const b=U.blades.clone(),d=new THREE.Mesh(U.disc.geometry,U.disc.material.clone());plane.add(b,d);U.extra.push({b,d,ph:U.extra.length*1.3+.7});}
+  U.extra.forEach((e,i)=>{const p=pp[i+1];e.b.visible=e.d.visible=!!p;if(p){e.b.position.set(...p);e.d.position.set(p[0],p[1],p[2]-.02);}});
   const S=SMOKES.find(s=>s[0]===SH.smoke.sel)||SMOKES[0];smokeMat.uniforms.uSmokeC.value.setRGB(...S[2]);
   if(typeof updWindUI==='function')updWindUI();if(typeof updUpUI==='function')updUpUI();if(typeof updFunUI==='function')updFunUI();}
 /* terrain guard: looks ahead along your path; if the ground, the sea (without floats), a tree line or (level 2) a rock
@@ -4393,30 +4451,661 @@ const PART_IMG=(()=>{const out={},I='#241c2e';
   side('racer','#ffe2b8','#e2703f',(P,d,b,t)=>{P(I,0,6,15,3);P(b,1,7,13,1);P(t,1,8,12,1);P(I,7,5,4,1);P('#7fb8e8',8,5,2,1);P(I,0,3,2,4);P(t,0,3,1,3);P(I,4,9,7,2);P(t,4,9,7,1);P(I,15,5,1,5);P(I,6,11,1,2);P(I,5,12,3,2);});
   return out;})();
 const partImg=k=>PART_IMG[k]?`<img src="${PART_IMG[k]}" alt="" style="width:44px;height:44px;image-rendering:pixelated;flex:none;background:#fff8ec;border:2px solid #241c2e;border-radius:4px;padding:2px">`:'';
-function shopCard(s,onBack){const meet=!log.met.gus;if(meet){log.met.gus=1;saveL();}
+/* Gus's garage, in tabs so it doesn't scroll forever: planes, parts, gadgets, sounds, looks, and your co-pilot */
+const SHOP_TABS=[['planes','PLANES'],['parts','PARTS'],['gadgets','GADGETS'],['sounds','HORNS & RADIO'],['looks','PAINT & SMOKE'],['pet','CO-PILOT']];
+function shopCard(s,onBack,tab){const meet=!log.met.gus;if(meet){log.met.gus=1;saveL();}tab=tab||shopCard.last||'planes';shopCard.last=tab;
   const row=(name,desc,btn,img)=>`<div class="tog">${img?partImg(img):''}<div style="flex:1"><b>${name}</b><span>${desc}</span></div>${btn}</div>`;
   const buy=(attr,cost,label)=>`<button ${attr} ${log.coins<cost?'disabled style="opacity:.45"':''}>${label||'BUY'} · ${coinTag(cost)}</button>`;
-  const ups=UPG.map(u=>{const lv=SH[u.id];return row(`${u.name} <span style="display:inline;font-family:var(--mono);font-size:13px;color:var(--ink2)">${'■'.repeat(lv)+'□'.repeat(u.max-lv)}</span>`,u.desc+(u.note?' '+u.note():''),lv>=u.max?'<button disabled style="opacity:.55">MAXED</button>':buy(`data-up="${u.id}"`,u.cost[lv]),u.id);}).join('');
-  const pip=n=>'■'.repeat(n)+'□'.repeat(5-n);
-  const planes=PLANES.map(p=>{const own=SH.plane.owned.includes(p.id),sel=SH.plane.sel===p.id;
-    const stats=`<span style="display:block;font-family:var(--mono);font-size:13px;color:var(--ink2);line-height:1.3">SPEED ${pip(p.pips[0])} &nbsp;CLIMB ${pip(p.pips[1])}<br>AGILITY ${pip(p.pips[2])} &nbsp;LANDING ${pip(p.pips[3])}</span>`;
+  const pip=n=>'■'.repeat(n)+'□'.repeat(5-n);let body='';
+  if(tab==='planes')body=PLANES.map(p=>{const own=SH.plane.owned.includes(p.id),sel=SH.plane.sel===p.id;
+    const stats=`<span style="display:block;font-family:var(--mono);font-size:13px;color:var(--ink2);line-height:1.3">SPEED ${pip(p.pips[0])} &nbsp;CLIMB ${pip(p.pips[1])}<br>AGILITY ${pip(p.pips[2])} &nbsp;LANDING ${pip(p.pips[3])}${p.K>1.5?' &nbsp;SIZE ■■■■■':''}</span>`;
     return row(p.name+(sel?' <span style="display:inline;font-size:13px;color:#3f8f4a">FLYING</span>':''),p.desc+stats,sel?'<button disabled style="opacity:.55">IN USE</button>':(own?`<button data-plane="${p.id}">FLY IT</button>`:buy(`data-plane="${p.id}"`,p.cost)),p.id);}).join('');
-  const sw=(list,kind)=>list.map(([id,name,a,b,cost])=>{const own=SH[kind].owned.includes(id),sel=SH[kind].sel===id,bg=kind==='paint'?`linear-gradient(135deg,#${a.toString(16).padStart(6,'0')} 55%,#${b.toString(16).padStart(6,'0')} 55%)`:`rgb(${a.map(v=>Math.round(v*255)).join(',')})`,price=kind==='paint'?cost:b;
-    return `<button data-${kind}="${id}" style="background:${bg};min-width:96px;padding:6px 8px;font-size:13px;${sel?'outline:3px solid #241c2e;outline-offset:1px;':''}${!own&&log.coins<price?'opacity:.5;':''}"><span style="background:#fff8ecdd;padding:1px 4px">${name}${own?'':' · '+price}</span></button>`;}).join('');
+  else if(tab==='parts')body=UPG.map(u=>{const lv=SH[u.id];return row(`${u.name} <span style="display:inline;font-family:var(--mono);font-size:13px;color:var(--ink2)">${'■'.repeat(lv)+'□'.repeat(u.max-lv)}</span>`,u.desc+(u.note?' '+u.note():''),lv>=u.max?'<button disabled style="opacity:.55">MAXED</button>':buy(`data-up="${u.id}"`,u.cost[lv]),u.id);}).join('');
+  else if(tab==='gadgets')body=`<p style="font-size:14px">Things that change how you fly. The PAINT and HOVER switches appear beside your other switches once they're fitted.</p>`+gadgetsHTML(row,buy);
+  else if(tab==='sounds')body=soundsHTML(row,buy);
+  else if(tab==='pet')body=typeof petShopHTML==='function'?petShopHTML():'';
+  else {const sw=(list,kind)=>list.map(([id,name,a,b,cost])=>{const own=SH[kind].owned.includes(id),sel=SH[kind].sel===id,bg=kind==='paint'?`linear-gradient(135deg,#${a.toString(16).padStart(6,'0')} 55%,#${b.toString(16).padStart(6,'0')} 55%)`:`rgb(${a.map(v=>Math.round(v*255)).join(',')})`,price=kind==='paint'?cost:b;
+      return `<button data-${kind}="${id}" style="background:${bg};min-width:96px;padding:6px 8px;font-size:13px;${sel?'outline:3px solid #241c2e;outline-offset:1px;':''}${!own&&log.coins<price?'opacity:.5;':''}"><span style="background:#fff8ecdd;padding:1px 4px">${name}${own?'':' · '+price}</span></button>`;}).join('');
+    body=`<h3>PAINT</h3><div class="btns">${sw(PAINTS,'paint')}</div><h3>SMOKE COLOR</h3><div class="btns">${sw(SMOKES,'smoke')}</div>`;}
+  const tabs=`<div class="shoptabs">${SHOP_TABS.map(([k,l])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${k==='pet'?petName().toUpperCase():l}</button>`).join('')}</div>`;
   showCard(`<div class="who"><img src="${portrait('gus')}" alt=""><div><b>Gus's garage</b><span>GUS AMARI · MECHANIC · HARBOR FIELD</span></div></div>
-    ${meet?`<p class="say">“${MEET.gus}”</p>`:''}<p class="say">“${['What are we fixing today?','Bring the plane round the back and I\'ll have a look.','Coins in the jar, upgrades on the plane. Simple.'][(log.flights||0)%3]}”</p>
-    <div class="sub" style="font-size:16px">YOU HAVE ${coinTag(log.coins)} COINS</div>
-    <h3>PLANES</h3>${planes}<h3>PARTS AND UPGRADES</h3>${ups}<h3>PAINT</h3><div class="btns">${sw(PAINTS,'paint')}</div><h3>SMOKE COLOR</h3><div class="btns">${sw(SMOKES,'smoke')}</div>
-    <p style="font-size:13px;color:var(--ink2)">Coins come from delivering mail, air drops, errands, new landmarks and good landings.</p>`,
+    ${meet?`<p class="say">“${MEET.gus}”</p>`:''}<p class="say">“${['What are we fixing today?','Bring the plane round the back and I\'ll have a look.','Coins in the jar, upgrades on the plane. Simple.','The big ones cost big. Save up, it\'s worth it.'][(log.flights||0)%4]}”</p>
+    <div class="sub" style="font-size:16px">YOU HAVE ${coinTag(log.coins)} COINS</div>${tabs}${body}
+    <p style="font-size:13px;color:var(--ink2)">Coins come from delivering mail, air drops, errands, new landmarks, visits and good landings.</p>`,
     [['Back',()=>{if(onBack)onBack();else if(s)showCard(`<h2>${s.name}</h2><p>All fixed up.</p>`,[['Take off',()=>spawnField(s),true],['Look around first',()=>{hideModal();mode='fly';}]]);else back();},true]]);
-  const B=$('cardBody'),pay=c=>{if(log.coins<c){toast('Not enough coins yet.',1.4);return false;}log.coins-=c;saveL();updScore();snd.beep(1320);setTimeout(()=>snd.beep(1760),90);return true;};
+  const B=$('cardBody'),pay=c=>{if(log.coins<c){toast('Not enough coins yet.',1.4);return false;}log.coins-=c;saveL();updScore();snd.beep(1320);setTimeout(()=>snd.beep(1760),90);return true;},again=()=>shopCard(s,onBack,tab);
+  B.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{snd.click();shopCard(s,onBack,b.dataset.tab);}));
   B.querySelectorAll('[data-up]').forEach(b=>b.addEventListener('click',()=>{const u=UPG.find(q=>q.id===b.dataset.up),lv=SH[u.id];if(lv>=u.max||!pay(u.cost[lv]))return;SH[u.id]++;saveL();applyUpgrades();
-    if(u.id==='wind')windCharges=WIND_N;if(u.id==='up')upCharges=UP_N;toast(`${u.name}: fitted.`,1.6);shopCard(s,onBack);}));
+    if(u.id==='wind')windCharges=WIND_N;if(u.id==='up')upCharges=UP_N;toast(`${u.name}: fitted.`,1.6);again();}));
   B.querySelectorAll('[data-plane]').forEach(b=>b.addEventListener('click',()=>{const p=PLANES.find(q=>q.id===b.dataset.plane);if(!SH.plane.owned.includes(p.id)){if(!pay(p.cost))return;SH.plane.owned.push(p.id);toast(`The ${p.name} is yours!`,1.8);}
-    SH.plane.sel=p.id;saveL();applyUpgrades();snd.click();shopCard(s,onBack);}));
+    SH.plane.sel=p.id;saveL();applyUpgrades();if(ac.ground&&typeof groundH==='function')ac.pos.y=Math.max(groundH(ac.pos.x,ac.pos.z),0)+AC.gearH+floatLift();snd.click();again();}));
   for(const [kind,list] of [['paint',PAINTS],['smoke',SMOKES]])B.querySelectorAll(`[data-${kind}]`).forEach(b=>b.addEventListener('click',()=>{const it=list.find(q=>q[0]===b.dataset[kind]),own=SH[kind].owned.includes(it[0]),price=kind==='paint'?it[4]:it[3];
-    if(!own){if(!pay(price))return;SH[kind].owned.push(it[0]);}SH[kind].sel=it[0];saveL();applyUpgrades();snd.click();shopCard(s,onBack);}));}
+    if(!own){if(!pay(price))return;SH[kind].owned.push(it[0]);}SH[kind].sel=it[0];saveL();applyUpgrades();snd.click();again();}));
+  if(typeof wirePetShop==='function')wirePetShop(s,onBack,pay);if(typeof wireGadgetShop==='function')wireGadgetShop(s,onBack,pay,tab);}
+{const st=document.createElement('style');st.textContent=`.shoptabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px;position:sticky;top:34px;z-index:1;background:var(--paper);padding:4px 0}
+.shoptabs button{font-family:var(--mono);font-size:14px;padding:5px 9px;background:#e8dcc0;box-shadow:inset -2px -2px 0 #0002,0 2px 0 #0006}.shoptabs button.on{background:#241c2e;color:#ffd36b}`;document.head.appendChild(st);}
 applyUpgrades();window.__shopReady=true;updScore();
+
+/* ---------- spoiling your co-pilot: hats, treats and a scratch behind the ears ----------
+   Gus keeps a tin of treats and a box of silly hats behind the counter. Hats sit on your companion's head in both
+   views; treats are fed with the bone button up top. In the cockpit, tap your companion to give them a pat. */
+if(SH.treats==null)SH.treats=0;if(!SH.hat)SH.hat={owned:['none'],sel:'none'};if(!log.petLove)log.petLove={pats:0,treats:0};
+const PET_TREAT={dog:'biscuit',cat:'sardine',frog:'cricket',bird:'seed cake',axolotl:'bloodworm',bunny:'carrot'};
+const treatName=()=>PET_TREAT[settings.pet.sp]||'treat';
+const HATS=[['none','No hat',0],['party','Party hat',40],['beanie','Bobble beanie',50],['aviator','Flying cap and goggles',90],['flower','Flower crown',60],
+  ['tophat','Top hat',80],['pirate','Pirate hat',100],['crown','Little gold crown',180]];
+/* hats are built for a 0.34-wide head with its top at y=0, front toward -z; applyHat scales and seats them */
+function hatParts(id){const C=(rt,rb,h,p,c,r,n=14)=>({geo:new THREE.CylinderGeometry(rt,rb,h,n),m:M(p,r||[0,0,0]),color:c}),S=(p,s,c)=>({geo:_SG,m:M(p,[0,0,0],s),color:c});
+  const dome=(r,c,y=0)=>({geo:new THREE.SphereGeometry(r,14,8,0,TAU,0,Math.PI/2),m:M([0,y,0],[0,0,0],[1,.85,1.05]),color:c});
+  if(id==='party')return [C(0,.075,.2,[0,.1,0],0xf06a9a,0,12),C(.052,.06,.03,[0,.06,0],0xffe070,0,12),C(.026,.034,.03,[0,.135,0],0x6ac8f0,0,12),S([0,.21,0],[.028,.028,.028],0xffe070)];
+  if(id==='beanie')return [dome(.15,0xd2493c,-.02),{geo:new THREE.TorusGeometry(.145,.03,8,20).rotateX(Math.PI/2),m:M([0,-.005,0]),color:0xf4f0e6},S([0,.13,0],[.045,.045,.045],0xf4f0e6)];
+  if(id==='aviator')return [dome(.158,0x7a4a2a,-.03),S([0,-.02,.0],[.16,.02,.16],0x5e3622),...[-1,1].flatMap(e=>[{geo:new THREE.TorusGeometry(.04,.014,6,14),m:M([e*.055,.035,-.135],[.35,0,0]),color:0xc8c2cc},S([e*.055,.035,-.138],[.032,.032,.01],0x9ad8f0)]),
+    {geo:BOX(.03,.012,.02),m:M([0,.035,-.15]),color:0xc8c2cc},...[-1,1].map(e=>({geo:BOX(.025,.09,.05),m:M([e*.15,-.06,0]),color:0x7a4a2a}))];
+  if(id==='flower'){const out=[{geo:new THREE.TorusGeometry(.14,.016,6,22).rotateX(Math.PI/2),m:M([0,0,0]),color:0x4f9a44}];const fc=[0xf06a9a,0xffe070,0xf4f0e6,0xb88af0,0xff9a4a,0x6ac8f0];
+    for(let k=0;k<7;k++){const a=k/7*TAU;out.push(S([Math.cos(a)*.14,.012,Math.sin(a)*.14],[.034,.022,.034],fc[k%6]),S([Math.cos(a)*.14,.03,Math.sin(a)*.14],[.012,.012,.012],0xffd36b));}return out;}
+  if(id==='tophat')return [C(.16,.16,.014,[0,.005,0],0x241c2a,0,18),C(.09,.095,.17,[0,.09,0],0x2e2834,0,16),C(.097,.097,.03,[0,.03,0],0xd2493c,0,16)];
+  if(id==='pirate')return [{geo:new THREE.CylinderGeometry(.19,.19,.02,3),m:M([0,.01,.02],[0,Math.PI,0]),color:0x241c2a},dome(.12,0x2e2834,0),...[0,1,2].map(k=>{const a=k/3*TAU+Math.PI/2;return {geo:BOX(.16,.07,.02),m:M([Math.cos(a)*.11,.04,Math.sin(a)*.11+.02],[0,-a+Math.PI/2,0]),color:0x241c2a};}),
+    S([0,.07,-.12],[.026,.024,.01],0xf4f0e6),{geo:BOX(.05,.008,.01),m:M([0,.045,-.122],[0,0,.6]),color:0xf4f0e6},{geo:BOX(.05,.008,.01),m:M([0,.045,-.122],[0,0,-.6]),color:0xf4f0e6}];
+  if(id==='crown'){const out=[C(.1,.1,.06,[0,.03,0],0xf1c84a,0,16),C(.104,.104,.014,[0,.005,0],0xd8a43a,0,16)];for(let k=0;k<6;k++){const a=k/6*TAU;out.push(C(0,.022,.06,[Math.cos(a)*.092,.085,Math.sin(a)*.092],0xf1c84a,0,6));}
+    out.push(S([0,.04,-.1],[.018,.018,.01],0xd2493c),S([.07,.04,-.07],[.013,.013,.008],0x3f8fd0),S([-.07,.04,-.07],[.013,.013,.008],0x4f9a44));return out;}
+  return SPECK;}
+const petHat=(()=>{const m=new THREE.Mesh(merge(SPECK),litify(toon({},false)));dog.g.add(m);return m;})();
+/* seat the hat on the crown of the head: find the head's highest points and how wide it is */
+function applyHat(){const id=SH.hat.sel||'none',geo=dog.g.children[0].geometry;petHat.geometry.dispose();petHat.geometry=merge(hatParts(id));petHat.visible=id!=='none';if(!petHat.visible)return;
+  const P=geo.attributes.position,bb=new THREE.Box3().setFromBufferAttribute(P);let zs=0,n=0;
+  for(let i=0;i<P.count;i++)if(P.getY(i)>bb.max.y-.02){zs+=P.getZ(i);n++;}
+  const w=(bb.max.x-bb.min.x)/.34,sp=settings.pet.sp;petHat.scale.setScalar(clamp(w,.6,1.4)*1.55);
+  petHat.position.set(0,bb.max.y-.035*w,n?zs/n:0);petHat.rotation.set(sp==='bird'?-.15:0,0,id==='party'?.25:0);}
+{const ap=applyPet;applyPet=function(){ap();applyHat();};}
+applyHat();
+/* little hearts float up from a spot on screen */
+function hearts(x,y,n=5,ch='♥'){const ov=document.body;for(let i=0;i<n;i++){const h=document.createElement('div');h.className='heart';h.textContent=ch;
+  h.style.left=(x+(Math.random()-.5)*50)+'px';h.style.top=(y+(Math.random()-.5)*20)+'px';h.style.animationDelay=(i*.09)+'s';h.style.color=['#ff6a8a','#ff8ab0','#ffb0c8'][i%3];ov.appendChild(h);setTimeout(()=>h.remove(),1700+i*90);}}
+/* where your companion's head is on screen, in page pixels */
+const _petV=new V3();
+function petScreen(){dog.g.getWorldPosition(_petV);_petV.project(camera);return {x:(_petV.x+1)/2*VW(),y:(1-_petV.y)/2*VH(),on:_petV.z<1};}
+const PAT_LINES=[n=>`${n} leans right into it.`,n=>`Good ${n}.`,n=>`${n} looks very pleased with life.`,n=>`${n} does a happy little wriggle.`,n=>`Best co-pilot on the chain, ${n}.`];
+function patPet(x,y){dog.love=1.4;log.petLove.pats++;saveL();hearts(x,y,4);snd.petCall();
+  if(log.petLove.pats===1||Math.random()<.35)toast(PAT_LINES[Math.floor(Math.random()*PAT_LINES.length)](petName()),1.6);}
+function feedPet(){if(SH.treats<=0){toast(`Out of ${treatName()}s. Gus sells them at Harbor Field.`,2);return;}
+  SH.treats--;log.petLove.treats++;saveL();updTreatUI();dog.munch=2.2;dog.love=2.2;snd.petCall();
+  const p=camMode==='cockpit'&&dog.root.visible?petScreen():{x:VW()*.82,y:VH()*.7};hearts(p.x,p.y-20,6);
+  toast(`${petName()} gobbles the ${treatName()}.${SH.treats?` ${SH.treats} left.`:` That was the last one.`}`,2);}
+/* tap (no drag) on your companion in the cockpit = a pat. The stick still gets the touch; a tap barely moves it */
+{let t0=0,p0=null;
+  stickEl.addEventListener('pointerdown',e=>{t0=performance.now();p0=ptL(e);},true);
+  stickEl.addEventListener('pointerup',e=>{if(!p0||camMode!=='cockpit'||mode!=='fly'||!dog.root.visible)return;const P=ptL(e);
+    if(performance.now()-t0>350||Math.hypot(P.x-p0.x,P.y-p0.y)>12){p0=null;return;}
+    const s=petScreen();if(s.on&&Math.hypot(P.x-s.x,P.y-s.y)<VH()*.2)patPet(P.x,P.y);p0=null;},true);}
+/* the treat button sits beside the clue button and shows how many are left */
+function updTreatUI(){let b=$('treatBtn');if(!b){const d=$('dogBtn');if(!d)return;b=document.createElement('button');b.id='treatBtn';b.addEventListener('click',e=>{e.stopPropagation();snd.click();feedPet();});d.after(b);}
+  b.hidden=SH.treats<=0;b.innerHTML=`<img src="${TREAT_IMG}" alt=""><span>${SH.treats}</span>`;b.setAttribute('aria-label',`Give ${petName()} a ${treatName()} (${SH.treats} left)`);}
+const TREAT_IMG=(()=>{const c=document.createElement('canvas');c.width=c.height=12;const x=c.getContext('2d'),P=(col,a,b,w=1,h=1)=>{x.fillStyle=col;x.fillRect(a,b,w,h);};
+  P('#241c2e',1,3,3,3);P('#241c2e',8,3,3,3);P('#241c2e',1,6,3,3);P('#241c2e',8,6,3,3);P('#241c2e',3,4,6,4);P('#f4ead6',2,4,1,1);P('#f4ead6',9,4,1,1);P('#f4ead6',2,7,1,1);P('#f4ead6',9,7,1,1);P('#f4ead6',3,5,6,2);P('#d8c8a8',3,6,6,1);return c.toDataURL();})();
+{const st=document.createElement('style');st.textContent=`#treatBtn{pointer-events:auto;padding:3px 6px;line-height:1;background:#fff0c4;box-shadow:inset -2px -2px 0 #b8902e, 0 2px 0 #0007;display:flex;align-items:center;gap:3px;font-family:var(--mono);font-size:15px}
+#treatBtn img{width:22px;height:22px;image-rendering:pixelated}#treatBtn[hidden]{display:none}
+.heart{position:fixed;z-index:27;pointer-events:none;font-size:26px;text-shadow:2px 2px 0 #241c2e;animation:heartUp 1.5s ease-out forwards;opacity:0}
+@keyframes heartUp{0%{opacity:0;transform:translateY(0) scale(.6)}15%{opacity:1;transform:translateY(-10px) scale(1.1)}100%{opacity:0;transform:translateY(-90px) scale(.9)}}`;document.head.appendChild(st);}
+setTimeout(updTreatUI,0);
+/* the companion corner of Gus's counter */
+function petShopHTML(){const n=petName();
+  const hats=HATS.map(([id,name,cost])=>{const own=SH.hat.owned.includes(id),sel=SH.hat.sel===id;
+    return `<button data-hat="${id}" style="min-width:96px;padding:6px 8px;font-size:13px;${sel?'outline:3px solid #241c2e;outline-offset:1px;':''}${!own&&log.coins<cost?'opacity:.5;':''}">${name}${own?'':' · '+cost}</button>`;}).join('');
+  return `<h3>FOR ${n.toUpperCase()}</h3><div class="tog"><img src="${TREAT_IMG}" alt="" style="width:44px;height:44px;image-rendering:pixelated;flex:none;background:#fff8ec;border:2px solid #241c2e;border-radius:4px;padding:2px"><div style="flex:1"><b>Tin of ${treatName()}s <span style="display:inline;font-family:var(--mono);font-size:13px;color:var(--ink2)">YOU HAVE ${SH.treats}</span></b><span>Five ${treatName()}s. Tap the tin button up top to give ${n} one. Tap ${n} in the cockpit for a pat.</span></div><button data-treats ${log.coins<25?'disabled style="opacity:.45"':''}>BUY 5 · ${coinTag(25)}</button></div>
+    <div class="sub" style="margin-top:6px">HATS · ${n.toUpperCase()} WEARS IT IN BOTH VIEWS</div><div class="btns">${hats}</div>`;}
+function wirePetShop(s,onBack,pay){const B=$('cardBody');
+  const t=B.querySelector('[data-treats]');if(t)t.addEventListener('click',()=>{if(!pay(25))return;SH.treats+=5;saveL();updTreatUI();toast(`Five ${treatName()}s for ${petName()}.`,1.6);shopCard(s,onBack,'pet');});
+  B.querySelectorAll('[data-hat]').forEach(b=>b.addEventListener('click',()=>{const h=HATS.find(q=>q[0]===b.dataset.hat);if(!SH.hat.owned.includes(h[0])){if(!pay(h[2]))return;SH.hat.owned.push(h[0]);}
+    SH.hat.sel=h[0];saveL();applyHat();snd.click();shopCard(s,onBack,'pet');}));}
+/* owned hats can be swapped in the Hangar too */
+function hatRow(){if(SH.hat.owned.length<2)return '';return `<div class="btns" style="margin:4px 0">${HATS.filter(h=>SH.hat.owned.includes(h[0])).map(([id,name])=>`<button data-phat="${id}" style="min-width:44px;padding:6px 10px;font-size:14px;${SH.hat.sel===id?'outline:3px solid #241c2e;outline-offset:1px;':''}">${name}</button>`).join('')}</div>`;}
+/* the happy wriggle after a pat, and the munch after a treat, on top of the usual animation (both views) */
+{const u=updDog;updDog=function(dt,t){u(dt,t);if(!dog.root.visible)return;
+  if(dog.munch>0){dog.munch-=dt;dog.g.rotation.x+=.18+Math.abs(Math.sin(t*16))*.22;}
+  if(dog.love>0){dog.love-=dt;const k=Math.min(1,dog.love);dog.g.rotation.z+=Math.sin(t*9)*.2*k;dog.g.rotation.x-=.1*k;dog.tail.rotation.y=Math.sin(t*24)*.95;dog.eL.rotation.z-=.3*k;dog.eR.rotation.z+=.3*k;}};}
+
+/* ---------- dropping in on the islanders ----------
+   From a landing card you can drop in on whoever lives at that field. Their place is a little pixel room, drawn here
+   from a kit of props (shelves, windows, workbenches, collections...). Tap things to hear about them, or tap Chat to
+   get to know the person: what they dream about, their family, what they do for fun. Look at everything in a room and
+   you know them a bit better (a few coins and a stamp). */
+if(!log.visits)log.visits={};
+const RW=220,RH=110,FY=78,FB=92;   // room canvas, top of the floor, where floor things stand
+const RINK='#241c2e';
+/* a tiny seeded random so each shelf of books looks the same every visit */
+const rseed=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return ()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return ((h^=h>>>16)>>>0)/4294967296;};};
+const rshade=(hex,k)=>{const v=parseInt(hex.slice(1),16),f=c=>Math.max(0,Math.min(255,Math.round(c*k)));return '#'+[(v>>16)&255,(v>>8)&255,v&255].map(c=>f(c).toString(16).padStart(2,'0')).join('');};
+/* the prop kit. w,h = size; floor = stands on the floor (y comes from FB). Each draws with R(color,x,y,w,h) */
+const PROP={
+  window:{w:30,h:26,d(R,x,y,o){const fr=o.frame||'#e8dcc8';R(RINK,x,y,30,26);R(fr,x+1,y+1,28,24);R(o.sky||'#9cc8e8',x+3,y+3,24,9);R(o.sky2||'#c4e0f0',x+3,y+12,24,4);R(o.sea||'#3f7fb0',x+3,y+16,24,6);
+    if(o.land!==false)R(o.land||'#5f9a4a',x+15,y+14,8,2);R('#ffffff',x+6,y+6,6,2);R('#ffffff',x+7,y+5,3,1);R(fr,x+14,y+3,2,19);R(fr,x+3,y+11,24,2);R(rshade(fr,.75),x-2,y+25,34,3);}},
+  shelf:{w:36,h:34,d(R,x,y,o){const wd=o.wood||'#8a5a34',r=rseed(o.seed||'s'),C=o.cols||['#c2453a','#3f6f8f','#e8a33a','#5b7f3a','#6a5a8c','#e8dcc0','#8a4a2a'];
+    R(RINK,x,y,36,34);R(rshade(wd,.7),x+1,y+1,34,32);for(const yy of [0,11,22,32])R(wd,x,y+yy,36,2);R(wd,x,y,2,34);R(wd,x+34,y,2,34);
+    for(let row=0;row<3;row++){let xx=x+3;const by=y+2+row*11;while(xx<x+32){const kind=o.items==='jars'?'j':o.items==='bottles'?'b':o.items==='mixed'&&r()<.4?'j':'k';const c=C[Math.floor(r()*C.length)];
+      if(kind==='k'){const w=2+Math.floor(r()*2),h=6+Math.floor(r()*3);if(xx+w>x+33)break;R(RINK,xx,by+9-h,w,h);R(c,xx,by+9-h,w-1,h-1);R(rshade(c,1.3),xx,by+10-h,1,1);xx+=w+(r()<.2?2:0);}
+      else if(kind==='j'){if(xx+5>x+33)break;R(RINK,xx,by+3,5,6);R(c,xx+1,by+4,3,4);R('#ffffff88',xx+1,by+4,1,2);R(rshade(wd,1.2),xx,by+2,5,1);xx+=6;}
+      else {if(xx+3>x+33)break;R(RINK,xx,by+2,3,7);R(c,xx,by+4,2,4);R(c,xx+1,by+1,1,2);xx+=4;}}}}},
+  peg:{w:42,h:28,d(R,x,y,o){R(RINK,x,y,42,28);R('#c8a070',x+1,y+1,40,26);for(let j=3;j<27;j+=4)for(let i=3;i<41;i+=4)R('#a07a48',x+i,y+j,1,1);const t=o.tools||'shop',G='#9aa0a8',GD='#5a6068';
+    if(t==='shop'){R(G,x+5,y+4,2,14);R(G,x+3,y+3,6,3);R(GD,x+5,y+18,2,2);R('#7a4a2a',x+12,y+10,2,12);R(G,x+9,y+6,8,4);R('#d2493c',x+20,y+12,3,10);R(G,x+21,y+4,1,8);R('#3f6f8f',x+25,y+12,3,10);R(G,x+26,y+5,1,7);R(G,x+31,y+4,8,10);R(GD,x+31,y+14,8,1);R('#7a4a2a',x+33,y+15,4,6);}
+    else if(t==='garden'){R(G,x+5,y+4,4,8);R('#7a4a2a',x+6,y+12,2,10);R(G,x+14,y+5,2,10);R(G,x+17,y+5,2,10);R('#3f8f4a',x+13,y+15,7,6);R('#e8a33a',x+25,y+4,10,7);R('#8a5a34',x+29,y+11,2,11);R('#5b7f3a',x+34,y+14,4,8);}
+    else if(t==='climb'){R('#3f8fc0',x+4,y+5,10,10);R('#c8ccd2',x+6,y+7,6,6);R('#3f8fc0',x+7,y+8,4,4);R('#e2703f',x+18,y+5,9,12);R('#f4ead6',x+20,y+8,5,6);R('#e2703f',x+21,y+9,3,4);for(let k=0;k<4;k++){R(G,x+30+k*2,y+5,1,6);R(G,x+30+k*2,y+11,2,1);}R('#d2493c',x+30,y+16,8,8);}
+    else if(t==='kitchen'){R(GD,x+4,y+4,10,10);R(RINK,x+8,y+14,2,8);R(G,x+17,y+4,2,14);R(G,x+15,y+17,6,4);R('#c8904a',x+24,y+4,2,16);R('#c8904a',x+23,y+19,4,3);R('#b87a3a',x+31,y+6,8,8);R('#c8904a',x+34,y+14,2,8);}}},
+  bench:{w:52,h:24,floor:1,d(R,x,y,o){const wd=o.wood||'#8a5a34';R(RINK,x,y+8,52,4);R(wd,x+1,y+9,50,2);R(RINK,x+3,y+12,4,12);R(RINK,x+45,y+12,4,12);R(rshade(wd,.8),x+4,y+12,2,12);R(rshade(wd,.8),x+46,y+12,2,12);R(RINK,x+3,y+18,46,2);
+    const t=o.top||'papers';
+    if(t==='engine'){R(RINK,x+8,y,16,9);R('#8a9098',x+9,y+1,14,7);for(let k=0;k<4;k++)R('#5a6068',x+10+k*3,y+1,1,7);R('#d2493c',x+27,y+5,4,4);R('#c8ccd2',x+34,y+6,8,2);R('#e8a33a',x+44,y+4,4,5);}
+    else if(t==='papers'){R(RINK,x+8,y+5,14,4);R('#f4ead6',x+9,y+5,12,3);R(RINK,x+26,y+2,10,7);R('#e8dcc0',x+27,y+3,8,5);R('#3f6f8f',x+38,y+3,4,6);R('#ffffff',x+39,y+4,2,1);}
+    else if(t==='rocks'){for(const [a,c] of [[8,'#8a8a92'],[16,'#c2553f'],[24,'#3a3434'],[32,'#d8c8a8'],[40,'#6a7a54']]){R(RINK,x+a,y+4,6,5);R(c,x+a+1,y+5,4,3);R(rshade(c,1.3),x+a+1,y+5,2,1);}}
+    else if(t==='lantern'){for(const [a,c] of [[8,'#ff9a3a'],[20,'#ffd36b'],[32,'#d2493c']]){R(RINK,x+a,y,9,9);R(c,x+a+1,y+1,7,7);R(rshade(c,1.25),x+a+2,y+2,2,5);R(RINK,x+a+1,y+4,7,1);}R('#f4ead6',x+43,y+3,6,6);}
+    else if(t==='apples'){R(RINK,x+10,y+1,22,8);R('#a8743e',x+11,y+2,20,6);for(let k=0;k<6;k++)R(k%2?'#d2493c':'#e8a33a',x+12+k*3,y,3,3);R('#f4ead6',x+36,y+4,10,5);R('#e8a33a',x+38,y+5,6,3);}
+    else if(t==='bottles'){for(let k=0;k<6;k++){const c=['#5b7f3a','#c2453a','#e8a33a','#3f8fc0','#f4ead6','#8a4a2a'][k];R(RINK,x+6+k*7,y+1,4,8);R(c,x+7+k*7,y+3,2,5);R(c,x+7+k*7,y,1,2);}}
+    else if(t==='bowls'){R(RINK,x+8,y+4,14,5);R('#f4ead6',x+9,y+5,12,3);R(RINK,x+26,y+3,12,6);R('#c8904a',x+27,y+4,10,4);R('#e8dcc0',x+41,y+1,6,8);R('#c8a070',x+42,y,4,1);}
+    else if(t==='paint'){for(let k=0;k<5;k++){const c=['#3f6fb0','#2f4f9a','#6a8ab8','#e8a33a','#c2453a'][k];R(RINK,x+6+k*6,y+3,4,6);R(c,x+7+k*6,y+4,2,4);}R('#8a5a34',x+38,y+2,1,7);R('#8a5a34',x+42,y+1,1,8);R('#3f6fb0',x+42,y,1,2);}}},
+  desk:{w:46,h:24,floor:1,d(R,x,y,o){const wd=o.wood||'#7a4a2a';R(RINK,x,y+8,46,4);R(wd,x+1,y+9,44,2);R(RINK,x+2,y+12,14,12);R(rshade(wd,.85),x+3,y+12,12,12);R(RINK,x+5,y+16,6,1);R(RINK,x+42,y+12,3,12);
+    R(RINK,x+22,y,2,9);R(RINK,x+19,y-2,8,4);R(o.lamp||'#3f8f4a',x+20,y-1,6,2);R('#fff2b0',x+21,y+1,4,1);R('#f4ead6',x+28,y+6,12,3);R(RINK,x+29,y+7,8,1);R(RINK,x+6,y+3,5,6);R(o.mug||'#d2493c',x+7,y+4,3,4);}},
+  chair:{w:20,h:24,floor:1,d(R,x,y,o){const c=o.col||'#8a5434';R(RINK,x+2,y,16,16);R(c,x+3,y+1,14,14);R(rshade(c,1.2),x+4,y+2,4,6);R(RINK,x,y+10,20,8);R(c,x+1,y+11,18,6);R(rshade(c,.8),x+1,y+15,18,2);R(RINK,x+2,y+18,3,6);R(RINK,x+15,y+18,3,6);}},
+  plant:{w:14,h:22,floor:1,d(R,x,y,o){R(RINK,x+3,y+13,8,9);R('#c2553f',x+4,y+14,6,7);R('#e2703f',x+4,y+14,2,7);const g=o.leaf||'#4f9a44';R(RINK,x+1,y+2,12,12);R(g,x+2,y+3,10,10);R(rshade(g,1.3),x+3,y+3,3,4);R(g,x+5,y,3,3);R(rshade(g,.75),x+8,y+8,3,4);if(o.flower)for(const [a,b] of [[3,4],[8,3],[6,8]])R(o.flower,x+a,y+b,2,2);}},
+  stove:{w:24,h:30,floor:1,d(R,x,y,o){R(RINK,x+15,y-24,4,26);R('#3a3440',x+16,y-24,2,26);R(RINK,x,y+8,24,22);R('#3a3440',x+1,y+9,22,20);R('#ff9a3a',x+5,y+16,14,6);R('#ffd36b',x+7,y+18,10,3);R(RINK,x+5,y+15,14,1);R('#5a5462',x+1,y+9,22,2);
+    R(RINK,x+3,y+1,12,8);R(o.pot||'#8a9098',x+4,y+2,10,6);R(rshade(o.pot||'#8a9098',1.3),x+5,y+2,3,2);R(RINK,x+7,y,4,1);R('#ffffff99',x+6,y-5,2,3);R('#ffffff66',x+9,y-8,2,3);}},
+  display:{w:34,h:26,d(R,x,y,o){const wd=o.wood||'#7a4a2a',C=o.items||['#8a8a92','#c2553f','#d8c8a8','#3a3434','#e8a33a','#6a7a54'];R(RINK,x,y,34,26);R(wd,x+1,y+1,32,24);R('#cfe6ee',x+3,y+3,28,20);R(wd,x+3,y+12,28,2);
+    for(let row=0;row<2;row++)for(let k=0;k<5;k++){const c=C[(k+row*3)%C.length],ix=x+5+k*5,iy=y+5+row*10,s=o.shape||'rock';
+      if(s==='rock'){R(RINK,ix,iy+3,4,4);R(c,ix+1,iy+4,2,2);}else if(s==='shell'){R(RINK,ix,iy+3,5,4);R(c,ix+1,iy+4,3,2);R(rshade(c,1.3),ix+2,iy+3,1,1);}
+      else if(s==='bottle'){R(RINK,ix+1,iy+1,3,6);R(c,ix+2,iy+2,1,4);}else if(s==='egg'){R(RINK,ix,iy+2,4,5);R(c,ix+1,iy+3,2,3);R('#ffffff',ix+1,iy+3,1,1);}
+      else if(s==='bell'){R(RINK,ix,iy+2,4,5);R(c,ix+1,iy+3,2,3);R(RINK,ix+1,iy+1,2,1);}else if(s==='badge'){R(RINK,ix,iy+2,4,4);R(c,ix+1,iy+3,2,2);R('#c2453a',ix+1,iy+6,1,1);}
+      else if(s==='model'){R(RINK,ix-1,iy+3,5,2);R(c,ix,iy+3,3,1);R(RINK,ix+1,iy+1,1,5);}}
+    R('#ffffff99',x+4,y+4,1,7);R('#ffffff99',x+4,y+15,1,6);}},
+  map:{w:40,h:26,d(R,x,y,o){R(RINK,x,y,40,26);R('#f0e4c4',x+1,y+1,38,24);R('#b8d4dc',x+3,y+3,34,20);for(const [a,b,w,h] of [[6,6,6,4],[15,12,4,3],[22,5,7,5],[30,14,4,4],[9,16,5,3],[24,17,3,2]]){R('#c8b078',x+a,y+b,w,h);R('#8a7a48',x+a,y+b+h-1,w,1);}
+    for(let k=0;k<6;k++)R('#d2493c',x+10+k*3,y+10+(k%2),1,1);R('#d2493c',x+8,y+6,2,2);R('#3f6f8f',x+31,y+13,2,2);R(RINK,x+33,y+4,3,3);R('#f0e4c4',x+34,y+4,1,1);}},
+  scope:{w:20,h:34,floor:1,d(R,x,y,o){R(RINK,x+9,y+14,2,20);R(RINK,x+3,y+30,3,4);R(RINK,x+14,y+30,3,4);R(RINK,x+5,y+24,2,8);R(RINK,x+13,y+24,2,8);
+    for(let k=0;k<5;k++){R(RINK,x+2+k*3,y+12-k*3,6,6);R(o.col||'#c8904a',x+3+k*3,y+13-k*3,4,4);}R('#e8b868',x+4,y+13,2,1);R(RINK,x+16,y-1,4,4);R('#cfe6ee',x+17,y,2,2);}},
+  easel:{w:26,h:38,floor:1,d(R,x,y,o){R(RINK,x+12,y,2,38);R(RINK,x+3,y+12,2,26);R(RINK,x+21,y+12,2,26);R('#8a5a34',x+4,y+13,1,24);R('#8a5a34',x+22,y+13,1,24);R(RINK,x+1,y+28,24,2);
+    R(RINK,x+2,y+6,22,22);R('#f4ead6',x+3,y+7,20,20);const p=o.pic||'lake';
+    if(p==='lake'){R('#9cc8e8',x+4,y+8,18,7);R('#4f9a44',x+4,y+15,18,3);R('#3f6fb0',x+4,y+18,18,6);R('#6a8ab8',x+6,y+19,6,1);R('#ffffff',x+12,y+20,5,1);R('#3a6a3a',x+15,y+11,3,4);}
+    else{R('#e8a0b0',x+4,y+8,18,9);R('#ffd36b',x+11,y+11,5,5);R('#3f7fb0',x+4,y+17,18,7);R('#ffd36b',x+12,y+18,3,1);R('#ffd36b',x+11,y+20,5,1);}}},
+  radio:{w:28,h:18,d(R,x,y,o){R(RINK,x,y+16,28,2);R('#8a5a34',x+2,y+16,2,4);R('#8a5a34',x+24,y+16,2,4);R(RINK,x+1,y,26,16);R(o.col||'#5a4a3a',x+2,y+1,24,14);R('#e8dcc0',x+4,y+3,12,5);R('#d2493c',x+9,y+3,1,5);
+    R(RINK,x+19,y+3,4,4);R('#c8ccd2',x+20,y+4,2,2);R(RINK,x+4,y+10,3,3);R(RINK,x+9,y+10,3,3);R('#c8ccd2',x+5,y+11,1,1);R('#c8ccd2',x+10,y+11,1,1);R('#6fe08a',x+15,y+10,2,2);for(let k=0;k<3;k++)R(rshade(o.col||'#5a4a3a',.7),x+19,y+9+k*2,6,1);}},
+  lanterns:{w:66,h:14,d(R,x,y,o){for(let k=0;k<66;k++)R('#3a3440',x+k,y+2+Math.round(Math.sin(k/66*Math.PI)*4),1,1);const C=o.cols||['#ff9a3a','#ffd36b','#d2493c','#ff7a8a','#ffd36b'];
+    for(let k=0;k<5;k++){const lx=x+5+k*13,ly=y+3+Math.round(Math.sin((lx-x)/66*Math.PI)*4);R(RINK,lx,ly,7,9);R(C[k],lx+1,ly+1,5,7);R(rshade(C[k],1.3),lx+2,ly+2,1,5);R(RINK,lx+1,ly+4,5,1);}}},
+  barrels:{w:28,h:22,floor:1,d(R,x,y,o){const sk=o.sacks;for(const a of [0,14]){if(sk){R(RINK,x+a,y+6,13,16);R('#f0ece0',x+a+1,y+7,11,14);R('#d8d0c0',x+a+1,y+17,11,4);R(RINK,x+a+4,y+5,5,2);R('#c2453a',x+a+3,y+12,7,2);}
+    else{R(RINK,x+a,y+4,13,18);R('#8a5a34',x+a+1,y+5,11,16);R(rshade('#8a5a34',1.2),x+a+2,y+5,3,16);R('#5a6068',x+a+1,y+8,11,1);R('#5a6068',x+a+1,y+17,11,1);}}}},
+  coat:{w:16,h:34,d(R,x,y,o){R(RINK,x+5,y,6,3);R('#c8ccd2',x+7,y+1,2,4);R(RINK,x+1,y+4,14,30);R(o.col||'#5b6e86',x+2,y+5,12,28);R(rshade(o.col||'#5b6e86',.75),x+7,y+8,1,24);R(RINK,x+4,y+12,2,2);R(RINK,x+4,y+20,2,2);
+    if(o.hat){R(RINK,x+1,y-6,14,7);R(o.hat,x+2,y-5,12,5);R(rshade(o.hat,.7),x,y,16,1);}if(o.scarf){R(o.scarf,x+3,y+5,10,3);R(o.scarf,x+9,y+8,3,9);}}},
+  chalk:{w:40,h:26,d(R,x,y,o){R(RINK,x,y,40,26);R('#8a5a34',x+1,y+1,38,24);R('#2f4a3a',x+3,y+3,34,20);const c='#e8ecdc';const t=o.chalk||'math';
+    if(t==='math'){for(let k=0;k<4;k++){R(c,x+5,y+5+k*4,10+((k*7)%9),1);R(c,x+20,y+5+k*4,4,1);}R(c,x+28,y+6,6,6);R('#2f4a3a',x+29,y+7,4,4);R(c,x+26,y+16,9,1);}
+    else if(t==='wave'){for(let k=0;k<32;k++)R(c,x+4+k,y+12+Math.round(Math.sin(k*.6)*(3+k/8)),1,1);R(c,x+5,y+5,12,1);R('#e8a0a0',x+30,y+5,4,1);}
+    else {for(let k=0;k<5;k++){R(c,x+5,y+5+k*3.5|0,2,1);R(c,x+9,y+5+k*3.5|0,12+((k*5)%10),1);}R('#e8d07a',x+30,y+6,4,4);}}},
+  poboxes:{w:44,h:30,d(R,x,y,o){R(RINK,x,y,44,30);R('#7a4a2a',x+1,y+1,42,28);for(let j=0;j<4;j++)for(let i=0;i<6;i++){const bx=x+3+i*7,by=y+3+j*7;R(RINK,bx,by,6,6);R('#c8904a',bx+1,by+1,4,4);R('#e8b868',bx+1,by+1,4,1);R(RINK,bx+3,by+3,1,1);if((i*3+j*5)%7===2)R('#f4ead6',bx+1,by+4,4,1);}}},
+  guitar:{w:12,h:32,floor:1,d(R,x,y,o){R(RINK,x+5,y,3,16);R('#5a3a2a',x+6,y+1,1,15);R(RINK,x+4,y-2,5,3);R(RINK,x+1,y+14,11,18);R(o.col||'#c8803a',x+2,y+15,9,16);R(rshade(o.col||'#c8803a',1.2),x+3,y+16,2,6);R(RINK,x+5,y+21,3,3);R('#5a3a2a',x+3,y+27,7,1);}},
+  net:{w:34,h:22,d(R,x,y,o){for(let k=0;k<34;k+=4)for(let j=0;j<22;j++)R('#a89a7a',x+k+(j%4<2?0:1),y+j,1,1);for(let j=0;j<22;j+=4)R('#a89a7a',x,y+j,34,1);for(const [a,b] of [[4,6],[16,12],[26,4],[10,17]]){R(RINK,x+a,y+b,5,5);R(o.float||'#e2703f',x+a+1,y+b+1,3,3);}}},
+  model:{w:34,h:14,d(R,x,y,o){R(RINK,x+16,y,1,4);R(RINK,x+2,y+6,30,4);R(o.body||'#f3e7cf',x+3,y+7,28,2);R(o.trim||'#d2493c',x+3,y+8,28,1);R(RINK,x+8,y+3,14,3);R(o.trim||'#d2493c',x+9,y+4,12,1);R(RINK,x,y+4,3,6);R(o.trim||'#d2493c',x+1,y+5,1,4);R(RINK,x+32,y+5,2,6);R('#c8ccd2',x+33,y+4,1,8);}},
+  clock:{w:14,h:14,d(R,x,y,o){R(RINK,x+2,y,10,14);R(RINK,x,y+2,14,10);R('#8a5a34',x+3,y+1,8,12);R('#8a5a34',x+1,y+3,12,8);R('#f4ead6',x+3,y+3,8,8);R(RINK,x+7,y+4,1,4);R(RINK,x+7,y+7,3,1);}},
+  frame:{w:16,h:20,d(R,x,y,o){const fr=o.frame||'#c8904a';R(RINK,x,y,16,20);R(fr,x+1,y+1,14,18);R(o.bg||'#e8dcc0',x+3,y+3,10,14);const p=o.pic||'two',K=RINK;
+    if(p==='two'){R('#c98c5e',x+4,y+7,3,3);R('#3a3434',x+4,y+6,3,1);R('#3f6f8f',x+4,y+10,3,6);R('#e8b896',x+9,y+6,3,3);R('#cfc8c0',x+9,y+5,3,1);R('#d2493c',x+9,y+9,3,7);}
+    else if(p==='kid'){R('#c98c5e',x+6,y+8,4,4);R('#2a2020',x+6,y+7,4,1);R('#3f8fc0',x+5,y+12,6,5);R('#ff7a2e',x+6,y+6,4,1);}
+    else if(p==='bird'||p==='owl'){R('#9cc8e8',x+3,y+3,10,14);R(p==='owl'?'#8a6a48':'#f4f0e6',x+5,y+7,6,8);R(p==='owl'?'#c8a070':'#5a4030',x+5,y+10,6,4);R(K,x+6,y+8,1,1);R(K,x+9,y+8,1,1);R('#e8a33a',x+7,y+9,2,1);}
+    else if(p==='plane'){R('#9cc8e8',x+3,y+3,10,14);R('#f3e7cf',x+4,y+9,8,2);R('#d2493c',x+4,y+10,8,1);R('#d2493c',x+5,y+7,5,1);R('#ffffff',x+5,y+5,3,1);}
+    else if(p==='sea'){R('#9cc8e8',x+3,y+3,10,7);R('#3f7fb0',x+3,y+10,10,7);R('#f4f0e6',x+6,y+8,4,2);R('#8a5a34',x+7,y+5,1,4);}
+    else if(p==='mount'){R('#9cc8e8',x+3,y+3,10,14);R('#6a7a54',x+3,y+10,10,7);R('#8a8a92',x+6,y+6,4,5);R('#ffffff',x+7,y+6,2,1);}
+    else if(p==='star'){R('#1e2a4a',x+3,y+3,10,14);for(const [a,b] of [[2,3],[7,6],[4,11],[9,12],[6,2]])R('#fff2b0',x+3+a,y+3+b,1,1);R('#e8c070',x+5,y+8,3,3);}
+    else if(p==='light'){R('#9cc8e8',x+3,y+3,10,14);R('#3f7fb0',x+3,y+14,10,3);R('#f4f0e6',x+7,y+6,3,8);R('#d2493c',x+7,y+9,3,2);R('#ffd36b',x+7,y+5,3,1);}
+    else if(p==='ship'){R('#9cc8e8',x+3,y+3,10,14);R('#3f7fb0',x+3,y+13,10,4);R('#5a4030',x+4,y+11,8,2);R('#f4f0e6',x+7,y+5,3,6);}}},
+  mill:{w:22,h:30,floor:1,d(R,x,y,o){R(RINK,x+4,y+24,14,6);R('#8a5a34',x+5,y+25,12,4);R(RINK,x+7,y+10,8,14);R('#e8dcc0',x+8,y+11,6,13);R(RINK,x+8,y+8,6,3);R('#c2453a',x+9,y+9,4,1);
+    for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])for(let k=1;k<9;k++)R(k>3?'#f4ead6':RINK,x+11+a*k,y+10+b*k,1,1);R(RINK,x+10,y+9,2,2);}},
+  bed:{w:48,h:18,floor:1,d(R,x,y,o){R(RINK,x,y,4,18);R(RINK,x,y+8,48,6);R(o.col||'#c2453a',x+4,y+8,44,5);R('#f4ead6',x+4,y+5,10,4);R(rshade(o.col||'#c2453a',1.2),x+16,y+8,30,1);R(RINK,x+44,y+12,4,6);for(let k=0;k<4;k++)R('#f4ead6',x+18+k*7,y+10,3,2);}},
+  counter:{w:40,h:28,floor:1,d(R,x,y,o){R(RINK,x,y+8,40,20);R('#8a5a34',x+1,y+9,38,18);R(rshade('#8a5a34',1.2),x+1,y+9,38,2);for(let k=0;k<3;k++)R(rshade('#8a5a34',.8),x+4+k*12,y+13,9,11);
+    R(RINK,x+4,y,14,9);R('#5a6068',x+5,y+1,12,7);R('#e8dcc0',x+6,y+2,6,2);for(let k=0;k<3;k++)R('#c8ccd2',x+6+k*3,y+5,2,1);R(RINK,x+25,y+1,9,8);R('#cfe6ee',x+26,y+2,7,6);R('#f1c84a',x+27,y+5,5,3);R('#fff2b0',x+28,y+5,1,1);}},
+  rope:{w:18,h:20,floor:1,d(R,x,y,o){for(let k=0;k<4;k++){R(RINK,x+1+k,y+4+k*4,16-k*2,4);R(o.col||'#c8a070',x+2+k,y+5+k*4,14-k*2,2);}R(RINK,x,y+18,18,2);}},
+};
+/* each islander's place: wall and floor colors, and the things in it [kind, x, y (wall things), options, title, what they say] */
+const ROOMS={
+  gus:{place:"Gus's garage",wall:'#8a9aa8',wain:'#5a6878',floor:'#6a6470',fl:'concrete',hi:'Mind the oil. Have a look round.',props:[
+    ['peg',8,10,{tools:'shop'},'Tool wall',"Every tool has its outline drawn on the board, so I know who's borrowed what. The empty one's the big wrench. That's Hank. It's always Hank."],
+    ['window',60,10,{},'Window',"Best view on the island. I can see every landing from here, so don't think I can't."],
+    ['model',100,4,{},'Model plane',"Ollie gave me that. Sent forty-two questions with it, too. Numbered. I'm on number nine."],
+    ['display',140,12,{shape:'badge',items:['#e8a33a','#3f8fc0','#d2493c','#f4ead6','#5b7f3a']},'Spark plug collection',"Spark plugs. Three hundred and eleven. Every engine I've ever fixed gives me one. My wife says it's a museum of other people's mistakes."],
+    ['bench',8,0,{top:'engine'},'Workbench',"That's a cylinder off the Bluebird. Pretty engine. Fussy as a cat. I love it."],
+    ['chair',178,0,{col:'#6a5a4a'},'Old car seat',"Came out of the first truck on Ferrow. Comfiest chair I own. Don't tell the truck."],
+    ['barrels',118,0,{},'Fuel drums',"Avgas. Smell that? No? You've been flying too long."],
+    ['counter',62,0,{},'Parts counter',"The parts counter. Coins in the jar, upgrades on the plane. Want to see what I've got?",'shop']],
+    talk:[["What do you dream about?","Racing. Properly, at the mainland air races. I built an engine for one once and it won. My name's not on the cup, but I know."],
+      ["Family?","My wife, Pria, runs the school. Two boys, both grown, both on the mainland. One of them sends me photos of engines he thinks I'd like. He's right every time."],
+      ["What do you do for fun?","Fishing. I'm terrible at it. That's the fun part. Nothing to fix, nothing to break, just a line in the water."]]},
+  mabel:{place:'The post office',wall:'#d8c8a8',wain:'#7a4a2a',floor:'#8a6a48',fl:'planks',hi:'Come in, dear. Wipe your feet.',props:[
+    ['poboxes',8,10,{},'Post boxes',"Seventy-two boxes. Every soul on Ferrow has one, and I know what's in all of them. Professionally, I mean."],
+    ['clock',60,8,{},'The clock',"It's four minutes fast. On purpose. Nobody's ever been late for the boat since I set it."],
+    ['frame',82,14,{pic:'two',bg:'#f0e4c4'},'Photograph',"Me and my brother, Walt, the year the post office opened. He ran it before me. I'm better at it. He'd say so too."],
+    ['shelf',108,10,{items:'mixed',seed:'mabel',cols:['#f4ead6','#e8dcc0','#c8904a','#3f8f8a']},'Parcel shelf',"Undelivered parcels. Some since 1979. I keep hoping."],
+    ['desk',150,0,{lamp:'#3f8f8a',mug:'#3f8f8a'},'The counter',"Stamps, scales, ink. And the tin of mints. The mints are for good pilots only."],
+    ['plant',202,0,{flower:'#d2493c'},'Geranium',"Thirty years old, that geranium. Older than half my customers."]],
+    talk:[["What do you dream about?","Seeing every island I've ever sent a letter to. I've never been further than Gull Point. Isn't that something, for a postmistress?"],
+      ["Family?","Walt's in the city now, with his grandchildren. He writes every week. I check the stamp is straight before I read it. Habit."],
+      ["What do you do for fun?","Crosswords. In ink. And I knit scarves for everyone on the chain whether they want one or not."]]},
+  bea:{place:"Bea's hangar",wall:'#a8b8c0',wain:'#6a7a84',floor:'#6a6470',fl:'concrete',hi:'Kettle\'s on. Sit, sit.',props:[
+    ['map',8,10,{},"Bea's old chart","My chart from the mail years. Every pencil line is a flight. Some of those lines were very frightening at the time."],
+    ['frame',56,12,{pic:'plane'},'First flight',"Me at nineteen, the day I soloed. Look at that grin. I didn't stop grinning for a month."],
+    ['frame',76,12,{pic:'two',frame:'#8a5a34'},'Two pilots',"Ivy and me, the summer we learned to fly. ...She's the one laughing. She was always the one laughing."],
+    ['coat',100,22,{col:'#7a4a2a',scarf:'#c2453a'},'Flying jacket',"Forty years old and it still smells of engine oil. I wouldn't wash it for the world."],
+    ['shelf',124,10,{seed:'bea'},'Logbooks',"Every flight I ever made. Eleven logbooks. The one under your seat is the twelfth, and it's yours now."],
+    ['chair',170,0,{col:'#8a5434'},'Armchair',"I sit here and listen for your engine. Don't tell anyone. They'll think I've gone soft."],
+    ['radio',192,40,{},'Old radio',"Still picks up the Harbor frequency. I hear every call you make. You're getting better."]],
+    talk:[["What do you dream about?","One more flight, just one, over the whole chain at sunset. These hands aren't steady enough now. That's why I'm glad it's you up there."],
+      ["Family?","Never married. My mother planted the first apple tree on Applecross, did you know? And there was Ivy. There was always Ivy."],
+      ["What do you do for fun?","Crosswords with Mabel. She cheats. I let her."]]},
+  tomas:{place:"The keeper's cottage",wall:'#c8d8e8',wain:'#2c3a5a',floor:'#8a6a48',fl:'planks',hi:'Tea? There\'s always tea.',props:[
+    ['window',8,10,{},'The sea window',"I've watched this window for twenty-six years. Never the same sea twice."],
+    ['frame',48,12,{pic:'light'},'The light',"Lio painted it. From your plane, apparently. It's never looked so brave."],
+    ['frame',68,12,{pic:'kid',frame:'#8a5a34'},'Lucía',"My daughter, Lucía, at eight. She used to wind the light with me. Now she's at university, studying engines. Engines! She'll make Gus nervous."],
+    ['stove',96,0,{pot:'#3f6f8f'},'Kettle',"It never really goes off. A keeper's kettle is a bit like the light."],
+    ['shelf',130,10,{seed:'tomas',items:'mixed'},'Seed tins',"The gulls eat my lettuce, so I'm testing what they hate. So far: nothing. Gulls eat everything."],
+    ['clock',176,10,{},'The log clock',"Wound at dusk, every day. Soon a clock will do the whole job. It won't make anyone tea."],
+    ['chair',190,0,{col:'#2c3a5a'},"Keeper's chair","Lucía's old chair. I can't move it."]],
+    talk:[["What do you dream about?","That the board changes its mind about the clock. It won't. So now I dream about a little garden the gulls can't find."],
+      ["Family?","Lucía. Her mother passed when she was small, so it's been the two of us and the light. She's coming home this summer. I've painted her room twice."],
+      ["What do you do for fun?","I carve little boats out of driftwood and set them off on the tide. A few have been found as far as Lantern Key. Lu keeps them."]]},
+  nell:{place:"Nell's croft",wall:'#d8e0b8',wain:'#5b7f3a',floor:'#8a6a48',fl:'planks',hi:'Shoes off, there\'s wool everywhere.',props:[
+    ['shelf',8,10,{items:'jars',seed:'nell',cols:['#c0582e','#e8a33a','#5b7f3a','#3f6f8f','#c2456a','#f4ead6']},'Wool jars',"Every color I've ever dyed. Onion skins make that gold. Blackberries make the purple. The sheep make a mess."],
+    ['frame',52,12,{pic:'mount',frame:'#5b7f3a'},'Barnaby',"That's Barnaby, my ram. Not in the picture, he ate the picture. That's where he was standing."],
+    ['window',74,10,{land:'#7aa84a'},'Window',"I count them from here every morning. Forty-one. Forty-two if Barnaby's on the runway."],
+    ['bench',112,0,{top:'bowls'},'Spinning table',"I spin in the evenings. You'd be amazed how much thinking you can do while your hands are busy."],
+    ['chair',172,0,{col:'#c0582e'},'Rocking chair',"Gran's chair. She kept the sheep before me, and her mother before her."],
+    ['coat',200,22,{col:'#5b7f3a',hat:'#c0582e'},'Oilskin',"For lambing nights. Lambs only arrive in the rain. It's a rule."]],
+    talk:[["What do you dream about?","A proper wool shop on Ferrow, with my name over the door. Talley's Yarns. I've already drawn the sign."],
+      ["Family?","Gran raised me on this croft. My mum's on the mainland. She says I smell of sheep. She's right."],
+      ["What do you do for fun?","I sing to the flock. Badly. They don't seem to mind. Barnaby joins in."]]},
+  ada:{place:"The ranger's office",wall:'#b8d4a8',wain:'#6b7a3a',floor:'#7a5a40',fl:'planks',hi:'Oh! A visitor. Mind the binoculars.',props:[
+    ['shelf',8,10,{seed:'ada',cols:['#6b7a3a','#a89060','#3f6f8f','#8a5a34','#e8dcc0']},'Bird books',"Every bird book ever written about these islands. All four of them. I'm writing the fifth."],
+    ['frame',50,10,{pic:'owl'},'Owl sketch',"A long-eared owl. I drew him from the window at three in the morning. He stared at me the whole time."],
+    ['frame',70,10,{pic:'kid',frame:'#a89060'},'The kids',"My two, Kofi and Esi. They live with their dad in the city now, for school. They send me drawings of pigeons. City birds. I love them."],
+    ['scope',100,0,{col:'#a89060'},'Telescope',"The new lens you brought. I can count owls across the whole valley now. Three. Still three."],
+    ['desk',128,0,{lamp:'#6b7a3a',mug:'#e8a33a'},'Survey desk',"Survey forms for the bird society. They want numbers. Owls don't do numbers."],
+    ['display',178,12,{shape:'egg',items:['#e8e0c8','#c8d8b0','#d8c0a0','#f4f0e6','#b8c8d8']},'Feathers and shells',"Old shells, found under nests, never taken from them. That pale blue one's a song thrush."]],
+    talk:[["What do you dream about?","I'd like to see a snowy owl. Just once. They come south in hard winters. I check every hard winter. Nothing yet."],
+      ["Family?","Kofi's nine, Esi's twelve. I miss them every day. They come for the summer, and Esi climbs every tree on Tallpine looking for nests. She's a better ranger than me."],
+      ["Are you living your dream?","Mostly. I used to teach biology on the mainland. Now I live on a mountain with owls. Some days I'm lonely. Most days I'm exactly where I should be."]]},
+  hank:{place:"The crew hut",wall:'#c8a888',wain:'#8a4a2a',floor:'#6a4a30',fl:'planks',hi:'Wipe your boots. Actually, don\'t bother.',props:[
+    ['peg',8,10,{tools:'shop'},'Saw wall',"Every saw on the ridge, and their spare parts. Gus fixes them, I break them. It's a system."],
+    ['window',58,10,{land:'#3a6a3a'},'Window',"We plant two for every one we take. That hillside there, I planted myself, twenty years back."],
+    ['stove',96,0,{},'Stove',"The thermos you brought lives on here now. No more fighting. Well. Less fighting."],
+    ['frame',128,14,{pic:'two',frame:'#8a4a2a'},'Crew photo',"The whole crew, the year we won the log-rolling at the Ferrow fair. I'm the wet one."],
+    ['bed',150,0,{col:'#b8443a'},'Bunk',"Four bunks, five men. Someone always sleeps on the floor. Usually it's me. Boss's privilege."],
+    ['guitar',204,0,{},'Guitar',"Three chords and a lot of confidence. The crew sings along whether they want to or not."]],
+    talk:[["What do you dream about?","A little boat. Nothing fancy. Just me and a line in the water off Marram, and nobody shouting timber."],
+      ["Family?","My dad was a logger, and his dad. My daughter wants to be a vet. Good. Someone in this family should be fixing things instead of cutting them down."],
+      ["What do you do for fun?","Whittling. Little birds, mostly. Ada says they're anatomically hopeless. She keeps every one."]]},
+  ollie:{place:"Ollie's den",wall:'#ffd9a0',wain:'#3f8fc0',floor:'#c8a070',fl:'planks',hi:'You came! Don\'t touch the model, the glue\'s wet.',props:[
+    ['model',8,6,{body:'#f3e7cf',trim:'#d2493c'},'Model plane',"It's yours! I mean, it's like yours. Rubber band motor. It flew nine metres. Then it hit a crab."],
+    ['frame',50,14,{pic:'plane',frame:'#3f8fc0'},'Drawing',"I drew you landing. That's you. That's the runway. That's a seagull who wasn't supposed to be there."],
+    ['net',72,10,{},"Dad's old net","Dad's lobster net. When I'm twelve I'm allowed on the boat. That's in four months. Not that I'm counting."],
+    ['chalk',112,10,{chalk:'list'},'Question list',"Questions for Gus. I've got forty-two. Number one: why do planes fly. He said 'because they're fast'. That is NOT an answer."],
+    ['bed',150,0,{col:'#3f8fc0'},'Bed',"I can see the windsock from my bed. If it's pointing at the sea, I know you'll land from the east."],
+    ['display',178,12,{shape:'shell',items:['#f4d0c0','#e8a33a','#f4ead6','#c8a070','#e86a7a']},'Shell collection',"Every shell on Marram. Well, a lot of them. That pink one's my best. Don't tell Rosa I took it off her bar."]],
+    talk:[["What do you want to be?","A pilot! Obviously. Or a lobster fisherman. Or a pilot who catches lobsters from the plane. Is that allowed?"],
+      ["Family?","Me and Dad. And Rosa sort of, she makes my lunch. Mum lives on the mainland, she sends me books about planes. I've read all of them twice."],
+      ["What do you do for fun?","Wave the flag! And count the planes. You're number one. You're the only one. But you're still number one."]]},
+  rosa:{place:"Rosa's beach bar",wall:'#f4c0c8',wain:'#e8a33a',floor:'#e8d4a8',fl:'sand',hi:'Sit anywhere. Lemonade\'s on me.',props:[
+    ['shelf',8,10,{items:'bottles',seed:'rosa',cols:['#5b7f3a','#c2453a','#e8a33a','#3f8fc0','#f4ead6']},'Bottle shelf',"Every bottle's a story. That green one washed up from who knows where. I'm saving it for a message."],
+    ['frame',50,12,{pic:'sea',frame:'#e8a33a'},'Postcard',"From my sister in Hawaii. She says Marram's beach is prettier. She's lying, but she's kind."],
+    ['lanterns',72,4,{cols:['#ff7a8a','#ffd36b','#6ac8f0','#b88af0','#ff9a3a']},'Paper lanterns',"Lu made them for me. When they're lit, the whole bay goes pink."],
+    ['bench',80,0,{top:'bottles'},'The bar',"Lemonade, coconut water, and tea for the serious customers. Ollie gets a paper umbrella in everything."],
+    ['chalk',150,10,{chalk:'wave'},'Tide book',"The tide decides if you can land. I just write down what it decides."],
+    ['guitar',204,0,{col:'#e8a33a'},'Ukulele',"Friday nights. All four of us on the island come. It's very exclusive."]],
+    talk:[["What do you dream about?","Tourists! Just a few. Enough to fill the stools. The umbrellas are ready."],
+      ["Family?","My sister Malia's in Hawaii, my parents too. They want me to come back. But somebody's got to look after Ollie's lunch."],
+      ["What do you do for fun?","Surfing at dawn. The waves here are small and polite. Like the people."]]},
+  ines:{place:'The volcano hut',wall:'#d8c8e8',wain:'#6a5a8c',floor:'#5a5462',fl:'stone',hi:'Come in, quickly, the mountain\'s talking.',props:[
+    ['chalk',8,10,{chalk:'wave'},'Seismograph roll',"The mountain's heartbeat. That spike was Tuesday. That little wiggle was Otto dropping a pan."],
+    ['display',56,12,{shape:'rock',items:['#3a3434','#c2553f','#8a8a92','#d8c8a8','#e8a33a']},'Rock samples',"Every rock tells you when it cooled. That black one is glass. Obsidian. Two thousand years old and still sharp."],
+    ['frame',98,12,{pic:'two',frame:'#6a5a8c'},'University photo',"Odile and me, the year we graduated. She studied stars, I studied rocks. We both ended up on mountains."],
+    ['bench',118,0,{top:'rocks'},'Sample bench',"The probe you brought goes in that vent tomorrow. Wish it luck. The last one melted."],
+    ['radio',184,40,{col:'#3a3440'},'Radio',"I radio readings to the mainland every evening. They write back 'interesting'. Scientists."]],
+    talk:[["What do you dream about?","To understand one mountain completely. Just one. Then I'll retire and grow tomatoes on its slopes. Volcanic soil is wonderful."],
+      ["Family?","My brother sends me Hungarian paprika. That's the whole letter, usually. Paprika. It's how we say we love each other."],
+      ["What do you do for fun?","Chess with Otto. He thinks very slowly and plays very well. I've won twice in four years."]]},
+  otto:{place:"The observatory kitchen",wall:'#c8e0d8',wain:'#3a5a8c',floor:'#a8a0a8',fl:'tile',hi:'Coffee? Of course coffee.',props:[
+    ['stove',10,0,{pot:'#3a3440'},'The coffee pot',"Never cold. The astronomers drink coffee like the stars depend on it. Maybe they do."],
+    ['peg',40,10,{tools:'kitchen'},'Pans',"Each pan has a name. That one is Margit. Margit has seen things."],
+    ['frame',92,12,{pic:'star',frame:'#3a5a8c'},'Saturn',"The night we saw Saturn, through the new eyepiece. I cried into my soup. Then I served the soup. Nobody noticed."],
+    ['shelf',114,10,{items:'jars',seed:'otto',cols:['#c8904a','#e8dcc0','#5b7f3a','#c2453a','#8a5a34']},'Spice jars',"Dill, caraway, cardamom. My grandmother's cupboard, more or less, in a much smaller kitchen."],
+    ['bench',150,0,{top:'bowls'},'Bread board',"I bake every morning at four. The mountain is quiet then, and so is everyone else."],
+    ['radio',192,40,{},'Radio',"The Saturn recording. It sounds like a kettle. I play it when I'm making coffee. Kettle and kettle."]],
+    talk:[["What do you dream about?","A little café on Ferrow. Ten tables. Cinnamon buns. A telescope on the roof for anyone who asks."],
+      ["Family?","My grandmother taught me to bake in Stockholm. She's ninety-six. I send her photographs of my bread. She sends back corrections."],
+      ["What do you do for fun?","I look through the big telescope after the scientists go to bed. Don't tell them. Saturn is my favourite. It looks like it's wearing a hat."]]},
+  fen:{place:"The field keeper's hut",wall:'#c0c8d0',wain:'#4a4e5c',floor:'#5a5462',fl:'stone',hi:'Close the door, the fog gets in.',props:[
+    ['shelf',8,10,{items:'jars',seed:'fen',cols:['#fff2b0','#f4ead6','#ffd36b','#e8dcc0']},'Bulbs',"Spare runway bulbs. Every one on that shelf is a pilot who found Farhold in the fog."],
+    ['window',52,10,{sky:'#c8ccc6',sky2:'#d6d8d0',sea:'#8a9aa0',land:'#6a7062'},'Foggy window',"Farhold's fog comes in at four and leaves at ten. Like a lodger."],
+    ['radio',92,40,{},'Field radio',"Three clicks, the lights come on. You'll have heard. I listen for the clicks all night."],
+    ['frame',128,12,{pic:'plane',frame:'#4a4e5c'},'Last landing',"The last plane before you. 1998. A doctor, in a storm. She made it. I kept the lights on all night."],
+    ['coat',150,22,{col:'#5b6e86',hat:'#4a4e5c',scarf:'#d8d2c8'},'Coat and cap',"The scarf's from Mabel. Everyone on the chain has one. It's the only uniform we've got."],
+    ['chair',182,0,{col:'#4a4e5c'},'Chair by the stove',"Ivy comes over for cards on Thursdays. She wins. I don't mind."]],
+    talk:[["What do you dream about?","Planes again. Proper traffic. A Farhold that's on everyone's chart, not just Bea's."],
+      ["Family?","Just me, and the lights. My father kept the field before me. He used to say a runway is a promise. You have to keep it lit even if nobody comes."],
+      ["What do you do for fun?","Puzzles. Thousand pieces. In this fog, you need something that comes together."]]},
+  ivy:{place:'The house with the lamp',wall:'#f0e0b0',wain:'#6a5a8c',floor:'#8a6a48',fl:'planks',hi:'Come in, come in. Tell me about the flight.',props:[
+    ['window',8,10,{sky:'#c8ccc6',sky2:'#d6d8d0',sea:'#8a9aa0'},'The lamp window',"I've kept a lamp in this window since 1986. For a pilot who said she'd come back in the spring."],
+    ['frame',50,12,{pic:'two',frame:'#6a5a8c'},'Two pilots',"Bea and me. She was the brave one. I was the one who could navigate. Between us we were almost one decent pilot."],
+    ['shelf',72,10,{seed:'ivy',items:'mixed',cols:['#6a5a8c','#d2493c','#e8dcc0','#c2456a']},'Letters',"Forty years of letters. I never sent most of them. Lately I've been sending them. You've been carrying them."],
+    ['plant',116,0,{flower:'#c2456a',leaf:'#4f9a44'},'Sweet peas',"Bea said they'd never grow in fog. They did. I'm going to tell her."],
+    ['chair',140,0,{col:'#6a5a8c'},'Two chairs',"I always set out two. Old habit."],
+    ['chair',162,0,{col:'#d2493c'},'Second chair',"That's hers. Well. It's waiting to be."],
+    ['map',178,10,{},'Old chart',"Our route, the summer we flew together. Farhold to Harbor, the long way, round every island. It took three days."]],
+    talk:[["What do you dream about?","That she flies out here one more time. Or lets someone fly her. I'd settle for that."],
+      ["Family?","I never married either. My nephew comes in the summer and fixes the roof. He's terrible at roofs."],
+      ["What do you do for fun?","I keep bees. Farhold honey tastes of heather and fog. Take a jar for Bea. Don't say it's from me. She'll know."]]},
+  wren:{place:"Wren's camp",wall:'#c8e0f0',wain:'#3f8fc0',floor:'#8a8a92',fl:'stone',hi:'Excuse the ropes.',props:[
+    ['peg',8,10,{tools:'climb'},'Gear wall',"Sixty metres of new blue rope, thanks to you. The tall Sister won't know what's hit her."],
+    ['map',58,10,{},'Route chart',"Every route I've done on the Sisters, in pencil. The tall one's still blank. Next summer."],
+    ['frame',104,12,{pic:'ship',frame:'#3f8fc0'},'The Merrow',"My grandfather's ship. He sailed the Merrow before she ran onto the bars. You found her for me."],
+    ['rope',126,0,{col:'#3f8fc0'},'Rope pile',"Never step on a rope. Climbers are very superstitious. And ropes are very expensive."],
+    ['bed',150,0,{col:'#e2703f'},'Camp bed',"I sleep with the door open so I can see the Sisters at dawn. They go pink first."],
+    ['plant',204,0,{leaf:'#6a7a54'},'Sea thrift',"Grows in cracks, on cliffs, in wind. My kind of plant."]],
+    talk:[["What do you dream about?","Standing on top of the tall Sister. And then the mountains on the mainland. And then, who knows. Everest's very crowded."],
+      ["Family?","My grandfather sailed. My mum says I got his feet: never happy on flat ground."],
+      ["What do you do for fun?","Climbing is the fun. On rest days I swim between the Sisters. The seals think I'm slow."]]},
+  tam:{place:"Tam's goat shed",wall:'#e8d0b0',wain:'#8a5a3a',floor:'#a88a60',fl:'straw',hi:'Mind the goats. The goats won\'t mind you.',props:[
+    ['display',8,12,{shape:'bell',items:['#e8a33a','#c8ccd2','#c8904a','#e8b868']},'Goat bells',"Every goat gets a bell. Every bell sounds different. I can tell you where Clementine is from a mile off."],
+    ['window',50,10,{land:'#a8804a'},'Canyon window',"That's the bridge. The goats cross it ten times a day. I cross it twice, holding on."],
+    ['frame',90,12,{pic:'mount',frame:'#8a5a3a'},'Clementine',"The lead goat. Smarter than me. She knows it."],
+    ['barrels',112,0,{sacks:true},'Feed sacks',"Oats. If you shake a sack, every goat on Cleft comes running. It's my only power."],
+    ['bench',146,0,{top:'bowls'},'Cheese table',"Goat cheese, two weeks old. Hattie trades me apples for it. Best deal on the chain."],
+    ['coat',200,22,{col:'#6b7a3a',hat:'#8a5a3a'},'Coat',"Goats have eaten both pockets. And a sleeve. I don't wear it, I just keep it."]],
+    talk:[["What do you dream about?","A goat that stays where I put it. Never going to happen. So, a bigger shed."],
+      ["Family?","My mum had goats on the mainland. She came out here once and said 'Tamsin, the goats have got you surrounded.' She wasn't wrong."],
+      ["What do you do for fun?","Cheese, honestly. I'm trying to make one that tastes like the sea. Close. Very close."]]},
+  hattie:{place:'The cider barn',wall:'#f4d0d8',wain:'#8a5a34',floor:'#a88a60',fl:'planks',hi:'Take an apple on your way in.',props:[
+    ['barrels',8,0,{},'Cider barrels',"Last year's cider. Don't ask what year the one on the left is. I've forgotten and I'm scared to open it."],
+    ['peg',40,10,{tools:'garden'},'Orchard tools',"Pruning saw, grafting knife, ladder hooks. The knife's the one you brought. Sharp as anything."],
+    ['frame',90,12,{pic:'two',frame:'#8a5a34'},'The first tree',"Bea's mother, planting the first Saltstone Pippin. Every tree here comes from that one."],
+    ['bench',112,0,{top:'apples'},'Apple crates',"Two hundred trees, twelve kinds. The small red ones are the best. Everyone picks the big green ones. More fool them."],
+    ['chalk',170,10,{chalk:'list'},'School board',"The school comes up for kite day and apple day. The board says whose turn it is to climb. It is never Mr. Petrie's turn."]],
+    talk:[["What do you dream about?","An apple named after me. Bloom's Delight. I'm crossing two trees right now. Ask me in ten years."],
+      ["Family?","Three sisters, all on the mainland, all nurses. I'm the one who went odd and moved to an island with trees."],
+      ["What do you do for fun?","Pie. Competitive pie. Agnes thinks hers is better. It is not."]]},
+  desmond:{place:"The raker's hut",wall:'#f0ece0',wain:'#3f6f8f',floor:'#d8d0c0',fl:'tile',hi:'Come out of the glare. Sit.',props:[
+    ['barrels',8,0,{sacks:true},'Salt sacks',"Saltstone salt. The pink comes from the little shrimp in the pans. Nobody believes me until they taste it."],
+    ['frame',44,12,{pic:'kid',frame:'#3f6f8f'},'Ama',"My daughter, Ama, at six, with her first rake. She's a doctor now. She's coming home for the harvest. You brought the letter."],
+    ['window',68,10,{sky:'#f0e8d0',sea:'#e8d0d8',land:'#f4f0e6'},'The pans',"White pans, pink pans. On a still day they're a mirror. On a windy day they're a song."],
+    ['peg',108,10,{tools:'garden'},'Rakes',"Five rakes, all bald except the new one. The salt comes up white again."],
+    ['shelf',156,10,{items:'jars',seed:'des',cols:['#f4f0e6','#f0c8d0','#e8e0d0','#d8c8a8']},'Salt jars',"A jar from every harvest since 1971. I can taste the difference. Ama says I'm making it up."]],
+    talk:[["What do you dream about?","That Ama comes home for good. Not to rake salt. Just to be here. The island needs a doctor. Her father needs a doctor."],
+      ["Family?","Ama, and her mother, who's gone now but walked these pans with me for thirty years. I still rake in the pattern she liked."],
+      ["What do you do for fun?","I watch the flamingos when they come through in autumn. Pink on pink. They know where the good shrimp are."]]},
+  lio:{place:"The painter's cottage",wall:'#c8e8e0',wain:'#6a8ab8',floor:'#8a6a48',fl:'planks',hi:'Hold still. No, come in. You\'re in the light.',props:[
+    ['easel',10,0,{pic:'lake'},'Easel',"Today's lake. Tomorrow's lake will be different. I've painted it four hundred and eight times."],
+    ['window',46,10,{sea:'#3f6fb0',land:'#4f9a44'},'Lake window',"Looking-Glass Lake. On a still morning, the sky's in it upside down. I paint both."],
+    ['bench',86,0,{top:'paint'},'Paint table',"Cerulean, cobalt, ultramarine. You brought all three. The lake thanks you."],
+    ['frame',148,10,{pic:'light',frame:'#6a8ab8'},'The lighthouse',"I painted Tomas's light from your plane. He cried. Then he made tea. In that order."],
+    ['shelf',170,10,{seed:'lio',cols:['#3f6fb0','#e8a33a','#c2456a','#5b7f3a','#f4ead6']},'Sketchbooks',"Forty sketchbooks. Every island on the chain is in there somewhere. The heart-shaped one's my favourite."]],
+    talk:[["What do you dream about?","A show in the city. One wall. Four hundred lakes. People would walk past and think it's the same painting. It isn't."],
+      ["Family?","My parents run a bakery in Osaka. They wanted me to bake. I paint bread sometimes, to make them feel better."],
+      ["What do you do for fun?","Painting is the fun. And swimming in the lake, which ruins the reflection for an hour. I always regret it. I always do it again."]]},
+  odile:{place:'The dish control room',wall:'#9cb0d0',wain:'#3a3a5a',floor:'#5a5462',fl:'tile',hi:'Shh. Ah, it\'s you. Come in.',props:[
+    ['radio',8,40,{col:'#3a3440'},'Receiver',"The new valves you brought. Last night we heard the whole sky. It hummed in a key. I think it was F sharp."],
+    ['chalk',40,10,{chalk:'math'},'Blackboard',"Frequencies. Mostly hydrogen. Hydrogen is very chatty, if you know how to listen."],
+    ['frame',86,12,{pic:'star',frame:'#e8a33a'},'Star chart',"I drew that for Ines, in green ink. She says I still write like a student. I am a student. Of the sky."],
+    ['scope',108,0,{col:'#c8ccd2'},'Little telescope',"The dish listens. This little one looks. I'm one of those people who has to do both."],
+    ['desk',134,0,{lamp:'#e8a33a',mug:'#e8a33a'},'Desk',"Letters to three universities about the fallen star you found. Two have written back. The third is thinking."],
+    ['chair',190,0,{col:'#3a3a5a'},'The listening chair',"I sit here with headphones on at three in the morning. It's the most peaceful place on earth. Or off it."]],
+    talk:[["What do you dream about?","To hear something nobody's heard before. A new hum. I'd name it after Ines. She'd pretend to hate that."],
+      ["Family?","I grew up in Turin. My father fixed radios in a shop the size of a cupboard. I'm still fixing radios, really. Just very big ones."],
+      ["What do you do for fun?","Opera. Loud. The dish doesn't mind and nobody else is up here."]]},
+  kit:{place:"The warden's hut",wall:'#b8d8b0',wain:'#3f6b3a',floor:'#7a5a40',fl:'planks',hi:'Boots off. Kettle on. Welcome.',props:[
+    ['map',8,10,{},'Trail map',"The high trail, with every cairn marked. All four standing, thanks to you."],
+    ['window',54,10,{land:'#3f6b3a'},'Falls window',"You can hear the falls from here even on a still day. Like the island's always clearing its throat."],
+    ['bed',92,0,{col:'#3f6b3a'},'Bunks',"Hikers sleep here when the weather turns. I've had nine at once. Someone always snores."],
+    ['peg',146,10,{tools:'climb'},'Rescue kit',"Ropes, splints, flares and a chocolate bar. You put the chocolate in, didn't you?"],
+    ['stove',190,0,{},'Stove',"There's always soup. Hikers come in wet and cross and leave warm and pleased. That's the whole job."]],
+    talk:[["What do you dream about?","Walking the whole chain end to end. Every island, every trail. You'd have to fly me between them, mind."],
+      ["Family?","My brother runs the hut on the other side of the mainland mountains. We write about weather. Competitively."],
+      ["What do you do for fun?","Fell running. Up the trail, down the trail, before breakfast. The goats think I'm mad."]]},
+  lu:{place:"Lu's lantern workshop",wall:'#f8d8a8',wain:'#d2493c',floor:'#8a6a48',fl:'planks',hi:'Come, sit, mind the paper.',props:[
+    ['lanterns',8,4,{},'Drying lanterns',"These are drying. Rice paper and bamboo, and a little glue my mother taught me. The secret is patience. And more glue."],
+    ['bench',18,0,{top:'lantern'},'Work table',"Every lantern has a picture inside. When it's lit, the picture glows on the paper. Yours has a little plane."],
+    ['display',90,14,{shape:'model',items:['#c8a070','#8a5a34','#f4ead6','#a89a7a']},'Driftwood boats',"Little boats that wash up on the key. Somebody carves them and sets them on the tide. I've kept every one."],
+    ['frame',134,12,{pic:'two',frame:'#d2493c'},'Festival night',"The first festival. Bea flew over the lanterns, very low. The whole key cheered."],
+    ['shelf',158,10,{seed:'lu',cols:['#ffd36b','#d2493c','#ff9a3a','#f4ead6']},'Paper stacks',"Rice paper, from the box you brought. Enough for twenty lanterns. One for every island."]],
+    talk:[["What do you dream about?","Twenty lanterns, one festival night, every island lit at once. Bea's idea. We're doing it. You're flying over them."],
+      ["Family?","Everyone on the key calls me Auntie. I have one niece by blood and about forty by lantern."],
+      ["What do you do for fun?","Mahjong with the stilt-house ladies. They cheat. I cheat better."]]},
+  bram:{place:"The stone shed",wall:'#d0ccc4',wain:'#5a5a62',floor:'#8a8a92',fl:'stone',hi:'Dusty in here. That\'s the job.',props:[
+    ['peg',8,10,{tools:'shop'},'Chisels',"Twelve chisels and the steel wedges you brought. Stone splits clean now. Ferrow's harbour wall is going up."],
+    ['bench',58,0,{top:'rocks'},'Stone samples',"Every seam in Greystone. Grey, blue, and a pink one I've only found twice. That's the good stuff."],
+    ['frame',122,12,{pic:'two',frame:'#5a5a62'},'Dad and me',"My father and me, the year I cut my first block. He's in the harbour wall. Well, his stone is."],
+    ['window',144,10,{land:'#8a8a92'},'Pit window',"Forty metres deep, the pit. You can see the old lines my grandfather cut. Neater than mine."],
+    ['clock',190,10,{},'Shift clock',"Dawn to noon in summer. The stone gets too hot to touch by afternoon."]],
+    talk:[["What do you dream about?","A building made all of Greystone stone. A proper one. A library, maybe. Something that lasts a thousand years."],
+      ["Family?","Three generations in this quarry. My son wants to be a dancer. Good. Stone can wait. Dancing can't."],
+      ["What do you do for fun?","Choir. Bass. Very bass. They put me at the back so I don't shake the windows."]]},
+  agnes:{place:"The mill house",wall:'#f0e4c0',wain:'#8a5a3a',floor:'#a88a60',fl:'planks',hi:'Flour on everything. Come in anyway.',props:[
+    ['mill',8,0,{},'Mill model',"My grandfather built this model of the first mill. I've fixed every mill on Windward by looking at it first."],
+    ['barrels',36,0,{sacks:true},'Flour sacks',"Wholemeal, white, and rye. Hattie gets the white for pies. She thinks hers are the best. She's wrong."],
+    ['window',72,10,{land:'#c8b078'},'Ridge window',"Seven mills, all turning. When one stops, I hear it before I see it. Like a missing note."],
+    ['peg',110,10,{tools:'shop'},'Millwright tools',"The millstone chisel you brought, finally. Thirty years I waited. You dress a stone or it grinds like gravel."],
+    ['frame',160,12,{pic:'mount',frame:'#8a5a3a'},'The ewes',"My ewes. Marked red so I can find them. Not that it's helped."],
+    ['stove',190,0,{},'Bread oven',"Bread, every morning. Proper bread. Hattie's pie crust is a war crime."]],
+    talk:[["What do you dream about?","A still day. Just one. To see what Windward sounds like without wind. I don't think it's ever happened."],
+      ["Family?","My husband, Jory, built the newest mill. He's been gone ten years now. When the wind's from the south, it creaks like he's still fiddling with it."],
+      ["What do you do for fun?","Arguing with Hattie about pie. It's been going on for twenty years. I'm winning."]]},
+};
+const VISIT_ROLE={gus:'garage',mabel:'post office',bea:'hangar',tomas:'cottage',nell:'croft',ada:'office',hank:'crew hut',ollie:'den',rosa:'bar',ines:'hut',otto:'kitchen',fen:'hut',ivy:'house',wren:'camp',tam:'shed',hattie:'barn',desmond:'hut',lio:'cottage',odile:'control room',kit:'hut',lu:'workshop',bram:'shed',agnes:'mill house'};
+const fname=id=>id==='lu'?'Auntie Lu':CHARS[id].name.replace(/^(Dr|Prof)\. /,'').split(' ')[0];
+const residents=s=>Object.keys(CHARS).filter(id=>CHARS[id].home===s.id&&ROOMS[id]);
+/* buttons for a field card: drop in on someone (a little picker when more than one person lives here) */
+function visitBtns(s,back){const R_=residents(s);if(!R_.length)return [];
+  if(R_.length===1){const id=R_[0];return [[`Visit ${fname(id)}'s ${VISIT_ROLE[id]}`,()=>visitRoom(id,s,back)]];}
+  return [['Drop in on someone',()=>visitPicker(s,back)]];}
+function visitPicker(s,back){const R_=residents(s);
+  showCard(`<h2>Who's home on ${s.name}?</h2><div class="sub">TAP SOMEONE TO DROP IN</div><div class="list">${R_.map(id=>{const c=CHARS[id],v=log.visits[id];
+    return `<div class="item" data-visit="${id}" style="cursor:pointer"><span style="display:flex;gap:10px;align-items:center"><img src="${portrait(id)}" alt="" style="width:44px;height:44px;image-rendering:pixelated"><span><b>${ROOMS[id].place}</b><span class="d">${c.name}${v&&v.done?' · YOU KNOW THEM WELL':''}</span></span></span></div>`;}).join('')}</div>`,[['Back',back,true]]);
+  $('cardBody').querySelectorAll('[data-visit]').forEach(el=>el.addEventListener('click',()=>{snd.click();visitRoom(el.dataset.visit,s,back);}));}
+/* draw the room, with a sparkle over anything you haven't asked about yet */
+function drawRoom(cv,id,sel,t){const Rm=ROOMS[id],x=cv.getContext('2d'),R=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),w,h);},v=log.visits[id]||{seen:[]};
+  R(Rm.wall,0,0,RW,FY);R(rshade(Rm.wall,1.06),0,0,RW,2);for(let k=0;k<RW;k+=8)R(rshade(Rm.wall,.96),k,0,1,FY-14);R(Rm.wain,0,FY-14,RW,14);R(rshade(Rm.wain,1.2),0,FY-14,RW,1);for(let k=4;k<RW;k+=12)R(rshade(Rm.wain,.85),k,FY-12,1,11);R(RINK,0,FY-1,RW,2);
+  const f=Rm.floor;R(f,0,FY+1,RW,RH-FY);
+  if(Rm.fl==='planks'){for(let j=FY+4;j<RH;j+=5)R(rshade(f,.85),0,j,RW,1);for(let j=0,k=0;j<RH-FY;j+=5,k++)for(let i=(k*17)%40;i<RW;i+=40)R(rshade(f,.8),i,FY+1+j,1,5);}
+  else if(Rm.fl==='stone'||Rm.fl==='tile'){const s=Rm.fl==='tile'?10:14;for(let j=FY+1;j<RH;j+=s/2)R(rshade(f,.85),0,j,RW,1);for(let j=0,k=0;j<RH-FY;j+=s/2,k++)for(let i=(k%2)*s/2;i<RW;i+=s)R(rshade(f,.85),i,FY+1+j,1,s/2);}
+  else if(Rm.fl==='sand'||Rm.fl==='straw'){const r=rseed(id);for(let k=0;k<220;k++)R(rshade(f,r()<.5?.88:1.1),r()*RW,FY+2+r()*(RH-FY-2),Rm.fl==='straw'?3:1,1);}
+  else {const r=rseed(id);for(let k=0;k<90;k++)R(rshade(f,.9),r()*RW,FY+2+r()*(RH-FY-2),2,1);}
+  R('#00000022',0,FY+1,RW,3);
+  // a rug under the middle of the room
+  if(Rm.rug!==false){const rc=Rm.wain;for(let j=0;j<8;j++){const w=70-Math.abs(j-3.5)*6;R(rshade(rc,1.15),RW/2-w/2,FB-4+j,w,1);}}
+  Rm.props.forEach((p,i)=>{const P=PROP[p[0]],o=p[3]||{},px=p[1],py=P.floor?FB-P.h:p[2];x.save();
+    if(P.floor){x.fillStyle='#00000030';x.fillRect(px+2,FB-1,P.w-2,3);}P.d(R,px,py,o);x.restore();p._b=[px,py,P.w,P.h];
+    if(sel===i){x.strokeStyle='#ffd36b';x.lineWidth=1;x.strokeRect(px-1.5,py-1.5,P.w+3,P.h+3);}
+    else if(!v.seen.includes(i)){const bl=(Math.sin(t*4+i*1.7)+1)/2,sx=px+P.w-2,sy=py-2-bl*2;R('#241c2e',sx-1,sy-1,5,5);R(bl>.5?'#fff2b0':'#ffd36b',sx,sy+1,3,1);R(bl>.5?'#fff2b0':'#ffd36b',sx+1,sy,1,3);}});}
+let roomAnim=0;
+function visitRoom(id,s,back){const Rm=ROOMS[id],c=CHARS[id];if(!log.visits[id])log.visits[id]={seen:[],talk:0};const V=log.visits[id];goal('visit1',true);
+  const meet=!log.met[id];if(meet){log.met[id]=1;saveL();}
+  showCard(`<div class="room"><canvas id="roomCv" width="${RW}" height="${RH}"></canvas><div class="roomSide"><div class="who"><img src="${portrait(id)}" alt=""><div><b>${Rm.place}</b><span>${c.name}</span></div></div>
+    <p class="say" id="roomSay">“${meet?MEET[id]:Rm.hi}”</p><div class="sub" id="roomHint" style="margin:0">TAP THINGS IN THE ROOM · ${Rm.props.length-V.seen.length} LEFT TO ASK ABOUT</div></div></div>`,
+    [['Back',()=>{cancelAnimationFrame(roomAnim);back();},true],['Chat',()=>roomTalk(id)]]);
+  $('cardBody').classList.add('wide');const cv=$('roomCv');let sel=-1,selT=0;
+  const tick=()=>{if(!document.body.contains(cv))return;if(selT&&performance.now()>selT){sel=-1;selT=0;}drawRoom(cv,id,sel,performance.now()/1000);roomAnim=requestAnimationFrame(tick);};tick();
+  cv.addEventListener('click',e=>{const r=rectL(cv),P=ptL(e),mx=(P.x-r.left)/r.width*RW,my=(P.y-r.top)/r.height*RH;let hit=-1;
+    Rm.props.forEach((p,i)=>{const b=p._b;if(b&&mx>=b[0]-2&&mx<=b[0]+b[2]+2&&my>=b[1]-3&&my<=b[1]+b[3]+2)hit=i;});if(hit<0)return;
+    const p=Rm.props[hit];sel=hit;selT=performance.now()+900;snd.click();
+    if(p[6]==='shop'){cancelAnimationFrame(roomAnim);shopCard(s,()=>visitRoom(id,s,back));return;}
+    $('roomSay').innerHTML=`<b style="display:block;font-size:14px;font-family:var(--mono);letter-spacing:.05em;color:var(--ink2)">${p[4].toUpperCase()}</b>“${p[5]}”`;
+    if(!V.seen.includes(hit)){V.seen.push(hit);saveL();roomDone(id);}const left=Rm.props.length-V.seen.length;$('roomHint').textContent=left?`TAP THINGS IN THE ROOM · ${left} LEFT TO ASK ABOUT`:`YOU'VE SEEN EVERYTHING · TAP CHAT TO TALK`;});}
+function roomTalk(id){const Rm=ROOMS[id],V=log.visits[id],q=Rm.talk[V.talk%Rm.talk.length];V.talk++;V.chats=Math.max(V.chats||0,Math.min(V.talk,Rm.talk.length));saveL();snd.click();
+  const el=$('roomSay');if(el)el.innerHTML=`<b style="display:block;font-size:14px;font-family:var(--mono);letter-spacing:.05em;color:var(--ink2)">${q[0].toUpperCase()}</b>“${q[1]}”`;roomDone(id);}
+/* everything looked at and every chat heard: you know them now */
+function roomDone(id){const Rm=ROOMS[id],V=log.visits[id];if(V.done||V.seen.length<Rm.props.length||(V.chats||0)<Rm.talk.length)return;V.done=1;stamp(1);addCoins(20);saveL();
+  toast(`You know ${fname(id)} a little better now. +1 stamp · +20 coins`,2.8);
+  if(Object.keys(ROOMS).every(k=>log.visits[k]&&log.visits[k].done))goal('visitall');}
+{const st=document.createElement('style');st.textContent=`.room{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+#roomCv{flex:1 1 380px;width:100%;min-width:260px;image-rendering:pixelated;border:3px solid var(--ink);box-shadow:3px 3px 0 #0006;cursor:pointer;aspect-ratio:2/1;background:#000}
+.roomSide{flex:1 1 200px;min-width:190px}.roomSide .who img{width:64px;height:64px}.roomSide .say{min-height:4.2em}`;document.head.appendChild(st);}
+/* the field card you come back out to after a visit */
+function fieldCard(s){const here=mail.active?bagFor(s.id):[],homeDone=mail.active&&s.id==='harbor'&&!mail.bag.length,fc=()=>fieldCard(s);
+  const btns=here.length?[[`Deliver the mail (${here.length})`,()=>deliverAt(s),true]]:homeDone?[['Hand in the day',endDay,true]]:[['Take off',()=>spawnField(s),true]];
+  btns.push(...errandBtns(s));if(s.id==='harbor')btns.push(["Gus's garage",()=>shopCard(s,fc)]);btns.push(...visitBtns(s,fc),['Keep taxiing',()=>{hideModal();mode='fly';}]);
+  showCard(`<h2>${s.name}</h2><p>Back out on the field. The plane's where you left it.</p>`,btns);mode='card';}
+
+/* ---------- gadgets from Gus's back room: things that change how you fly ----------
+   Soft-touch gear (kinder landings), a lucky horseshoe (one crash a flight turns into a near miss), hover fans (stop
+   in mid-air and set down anywhere flat), a paint cannon (splat color on the world), deluxe horns that do something
+   to the world when you honk, and extra radio stations. All bought at the garage and saved in log.shop. */
+if(typeof SH.paint!=='object'||!SH.paint)SH.paint={owned:['classic'],sel:'classic'};   // paint = the plane's colors; the cannon is 'cannon'
+for(const k of ['gear','charm','hover','cannon'])if(SH[k]==null)SH[k]=0;
+if(!SH.horn)SH.horn={owned:['air'],sel:'air'};if(!SH.radio)SH.radio={owned:[]};
+const GADGETS=[
+  {id:'gear',name:'Soft-touch gear',desc:'Oil-damped legs that soak up a firm arrival. Landings feel softer, score better and bounce less.',max:2,cost:[400,900]},
+  {id:'charm',name:'Lucky horseshoe',desc:'Bolted to the firewall. Once a flight, a crash becomes a very near miss. It recharges every time you land.',max:1,cost:[1500]},
+  {id:'cannon',name:'Paint cannon',desc:'Fires balloons of paint. Tap PAINT to splat color on hills, beaches, rooftops and the sea. Five colors.',max:1,cost:[800]},
+  {id:'hover',name:'Hover fans',desc:'Four lift fans in the wings. Switch on HOVER to stop dead in the air, turn on the spot, and set down on any flat ground. The battery lasts about forty-five seconds and charges on the ground.',max:1,cost:[6000]},
+];
+/* ---- soft-touch gear: the legs take some of the sink out of every arrival ---- */
+const GEAR_K=()=>[1,.8,.64][SH.gear||0];
+{const td=touchdown;touchdown=function(low){const k=GEAR_K();if(k<1&&!ac.td)ac.vel.y*=k;return td(low);};}
+/* ---- the lucky horseshoe ---- */
+let charmLeft=0,charmGrace=0;
+{const cr=crash;crash=function(why,v){if(mode!=='fly'||!SH.charm||(charmLeft<=0&&simT>charmGrace)||ac.ground&&why!=='hard')return cr(why,v);
+  if(simT>charmGrace)charmLeft--;charmGrace=simT+2.5;axes();const agl=ac.pos.y-surfH(ac.pos.x,ac.pos.z);
+  if(['hard','bank','nose'].includes(why)&&agl<6){   // a bad arrival: bounce back into the air, wings level
+    const yaw=Math.atan2(-_f.x,-_f.z);ac.q.setFromEuler(_e.set(4*DEG,yaw,0,'YXZ'));ac.vel.y=4;ac.pos.y=surfH(ac.pos.x,ac.pos.z)+AC.gearH+2.5;ac.w.set(0,0,0);ac.td=null;}
+  else{   // flying into something: back off, climb clear and turn round
+    const sp=Math.max(36,ac.vel.length()),d=_cv.copy(ac.vel);d.y=0;if(d.lengthSq()<1)d.set(-_f.x,0,-_f.z);d.normalize();
+    ac.pos.addScaledVector(d,-60);ac.pos.y=Math.max(ac.pos.y+20,surfH(ac.pos.x,ac.pos.z)+AC.gearH+45);
+    ac.vel.copy(d).multiplyScalar(-sp);ac.vel.y=7;ac.q.setFromEuler(_e.set(5*DEG,Math.atan2(d.x,d.z),0,'YXZ'));ac.w.set(0,0,0);}
+  snd.beep(1568);setTimeout(()=>snd.beep(2093),120);hearts(VW()/2,VH()*.45,3,'★');
+  toast('The lucky horseshoe! That was close.\nIt\'ll be ready again after you land.',3);};}
+const _cv=new V3();
+/* ---- hover fans ---- */
+let hoverOn=false,hoverE=1,hoverWarn=false;
+const hoverReady=()=>SH.hover>0&&hoverOn&&hoverE>0;
+function setHover(on){if(on&&!SH.hover)return;if(on&&hoverE<.05){toast('The hover battery is flat. It charges on the ground.',2);on=false;}
+  hoverOn=on;hoverWarn=false;snd.flick();if(on){snd.hiss(.6);tip('hover','HOVER: the fans hold you in the air. Stick left and right turns you on the spot, stick down climbs, up sinks. Throttle creeps you forward. Set down on any flat ground. Watch the battery!');}updGadgetUI();}
+{const sa=stepAir;stepAir=function(dt){if(!hoverReady())return sa(dt);hoverStep(dt);};}
+function hoverStep(dt){axes();const yaw0=Math.atan2(-_f.x,-_f.z);
+  hoverE=Math.max(0,hoverE-dt/45);if(hoverE<.2&&!hoverWarn){hoverWarn=true;toast('Hover battery low. Get some speed up or set down!',2.4);snd.beep(880);}
+  if(hoverE<=0){hoverOn=false;updGadgetUI();toast('Hover battery flat. Fly it!',2);}
+  const yawRate=-(inp.roll+inp.yaw*.6)*.85,yaw=yaw0+yawRate*dt,fwd=ac.throttle*18,vy=clamp(inp.pitch,-1,1)*7;
+  const fh=_cv.set(-Math.sin(yaw),0,-Math.cos(yaw)),k=1-Math.exp(-dt*1.1),kv=1-Math.exp(-dt*2.2);
+  const hv=ac.vel.x*fh.x+ac.vel.z*fh.z;ac.vel.x=lerp(ac.vel.x,fh.x*fwd,k);ac.vel.z=lerp(ac.vel.z,fh.z*fwd,k);ac.vel.y=lerp(ac.vel.y,vy,kv);
+  ac.pos.addScaledVector(ac.vel,dt);
+  const tilt=clamp((fwd-hv)*.02,-.15,.15),bank=clamp(yawRate*.25,-.25,.25);ac.q.setFromEuler(_e.set(-tilt+.03,yaw,-bank,'YXZ'));ac.w.set(0,0,0);
+  ac.alpha=.03;ac.beta=0;ac.stall=false;ac.stallWarn=false;ac.ias=Math.max(0,Math.hypot(ac.vel.x,ac.vel.z));
+  {const agl=ac.pos.y-AC.gearH-surfH(ac.pos.x,ac.pos.z),mn=agl>25?-7:agl>8?-3.5:-1.2;if(ac.vel.y<mn)ac.vel.y=lerp(ac.vel.y,mn,.35);}   // the fans slow you right down near the ground
+  airContact();}
+/* on the ground with the fans on: pull back (stick down) to lift straight up */
+{const sg=stepGround;stepGround=function(dt){if(SH.hover&&hoverOn&&hoverE>.05&&inp.pitch>.35&&ac.u<12){liftoff();ac.vel.set(0,2.5,0);return;}
+  if(SH.hover&&ac.ground)hoverE=Math.min(1,hoverE+dt/14);return sg(dt);};}
+/* ---- paint cannon ---- */
+const PAINT_COLS=[0xff4f8a,0xffd23a,0x3ac8f0,0x7ae05a,0xb070ff];let paintI=0,paintCD=0;
+const blobs=[],splats=[];
+const splatGeo=(()=>{const out=[];for(let v=0;v<4;v++){const parts=[{geo:new THREE.CircleGeometry(1,16),m:M([0,0,0]),color:0xffffff}];const r=rseed('splat'+v);
+  for(let k=0;k<9;k++){const a=r()*TAU,d=.8+r()*.7,s=.18+r()*.32;parts.push({geo:new THREE.CircleGeometry(s,10),m:M([Math.cos(a)*d,Math.sin(a)*d,0]),color:0xffffff});}
+  for(let k=0;k<4;k++){const a=r()*TAU;parts.push({geo:new THREE.PlaneGeometry(.16,.9),m:M([Math.cos(a)*1.05,Math.sin(a)*1.05,0],[0,0,a-Math.PI/2]),color:0xffffff});}
+  out.push(merge(parts).rotateX(-Math.PI/2));}return out;})();
+const splatMat=c=>new THREE.MeshBasicMaterial({color:c,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.ZeroFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,transparent:true});
+const blobGeo=new THREE.SphereGeometry(1.1,10,8);
+function firePaint(){if(!SH.cannon||mode!=='fly'||paintCD>0)return;paintCD=.28;axes();const c=PAINT_COLS[paintI++%PAINT_COLS.length];
+  const m=new THREE.Mesh(blobGeo,new THREE.MeshBasicMaterial({color:c}));m.position.copy(ac.pos).addScaledVector(_f,4*PLANE_K).addScaledVector(_u,-1.2*PLANE_K);scene.add(m);
+  blobs.push({m,c,v:ac.vel.clone().addScaledVector(_f,22).addScaledVector(_u,-4),t:0});snd.burst(.25,900,.12);}
+function splatAt(x,y,z,c,water){const s=new THREE.Mesh(splatGeo[(Math.random()*4)|0],splatMat(c));const k=5+Math.random()*5;s.scale.set(k,1,k);s.rotation.y=Math.random()*TAU;
+  s.position.set(x,y+.25,z);s.userData={water,age:0};scene.add(s);splats.push(s);while(splats.length>70){const o=splats.shift();scene.remove(o);o.material.dispose();}
+  log.splats=(log.splats||0)+1;if(log.splats===1)toast('Splat!',1);if(log.splats>=25)goal('splat25',true);}
+function updPaint(dt){paintCD=Math.max(0,paintCD-dt);
+  for(let i=blobs.length-1;i>=0;i--){const b=blobs[i];b.t+=dt;b.v.y-=G*dt;b.m.position.addScaledVector(b.v,dt);const p=b.m.position,gh=surfH(p.x,p.z);
+    if(p.y<=Math.max(gh,0)||b.t>12){scene.remove(b.m);b.m.material.dispose();blobs.splice(i,1);if(b.t<=12){const water=groundH(p.x,p.z)<.3;splatAt(p.x,water?0:gh,p.z,b.c,water);
+      if(Math.hypot(p.x-ac.pos.x,p.z-ac.pos.z)<600)snd.burst(.3,500,.25);}}}
+  for(const s of splats){if(!s.userData.water)continue;s.userData.age+=dt;const a=s.userData.age;s.scale.x=s.scale.z=Math.min(14,s.scale.x+dt*.15);if(a>25){s.visible=false;}}}
+/* ---- the extra cockpit switches: HOVER (toggle, with a battery bar) and PAINT (fire) ---- */
+function buildGadgetUI(){let g=$('gad');if(!g){g=document.createElement('div');g.id='gad';$('rcol').insertBefore(g,$('dropUI'));
+    g.innerHTML=`<button class="tsw" id="swHover"><b class="lab">HOVER</b><span class="nut"></span><span class="bat"></span><em class="u">ON</em><em class="d">OFF</em><i class="hbat"><i></i></i></button><button id="paintBtn" aria-label="Fire the paint cannon"><b class="lab">PAINT</b><span class="blob"></span></button>`;
+    $('swHover').addEventListener('click',()=>setHover(!hoverOn));$('paintBtn').addEventListener('pointerdown',e=>{e.preventDefault();firePaint();updGadgetUI();});}
+  updGadgetUI();}
+function updGadgetUI(){const g=$('gad');if(!g)return;$('swHover').hidden=!SH.hover;$('paintBtn').hidden=!SH.cannon;g.hidden=!SH.hover&&!SH.cannon;
+  $('swHover').classList.toggle('on',hoverOn);const hb=$('swHover').querySelector('.hbat i');if(hb){hb.style.height=Math.round(hoverE*100)+'%';hb.style.background=hoverE<.2?'#e5483b':'#6fe08a';}
+  const bl=$('paintBtn').querySelector('.blob');if(bl)bl.style.background='#'+PAINT_COLS[paintI%PAINT_COLS.length].toString(16).padStart(6,'0');}
+{const st=document.createElement('style');st.textContent=`#gad{display:flex;flex-direction:column;gap:5px}#gad[hidden],#gad [hidden]{display:none}
+#paintBtn{position:relative;width:40px;height:58px;padding:0;border-radius:7px;background:rgba(28,24,34,.78);box-shadow:inset 0 0 0 1.5px #5a4a63,0 2px 0 #0008}
+#paintBtn .lab,#swHover .lab{position:absolute;left:0;right:0;top:3px;font-family:var(--mono);font-size:11px;color:var(--paper);text-align:center;letter-spacing:.03em}
+#paintBtn .blob{position:absolute;left:50%;top:33px;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:46% 54% 50% 50%;box-shadow:0 0 0 1.5px #15121a,0 3px 0 #000a}
+#paintBtn:active .blob{transform:translateY(2px) scale(.9)}
+#swHover .hbat{position:absolute;right:3px;top:18px;width:4px;height:34px;background:#15121a;border-radius:2px;display:flex;align-items:flex-end;overflow:hidden}#swHover .hbat i{display:block;width:100%}`;document.head.appendChild(st);}
+let gadUiT=0;
+function updGadgets(dt){if(SH.cannon)updPaint(dt);gadUiT+=dt;if(gadUiT>.25){gadUiT=0;if(SH.hover)updGadgetUI();}
+  if(ac.ground&&mode==='fly'&&charmLeft<SH.charm)charmLeft=SH.charm;}
+/* ---- deluxe horns: each sounds different and does something different when you honk ---- */
+const HORNS=[['air','Semi air horn','The classic. Toot toot.',0],['clown','Clown horn','Honk-honk! Everyone who hears it spins round on the spot, and there\'s confetti.',300],
+  ['fanfare','Brass fanfare','Ta-ta-taaa! Fireworks burst all round the plane and the whole island cheers.',700],['whale','Whale song','A long low call. Any whale for miles comes up and breaches, and boats toot back.',900]];
+{const h0=snd.honk.bind(snd);snd.honk=function(){const k=SH.horn.sel;if(k==='air'||!this.ctx||!settings.sound)return h0();const c=this.ctx,t0=c.currentTime+.01;
+  const tone=(t,f0,f1,dur,type,vol,lp,q)=>{const o=c.createOscillator(),g=c.createGain(),fl=c.createBiquadFilter();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);fl.type='lowpass';fl.frequency.value=lp;fl.Q.value=q||.7;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.setValueAtTime(vol,t+dur*.75);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(fl);fl.connect(g);g.connect(this.master);o.start(t);o.stop(t+dur+.05);};
+  if(k==='clown'){for(const d of [0,.24]){tone(t0+d,640,520,.2,'square',.12,2400,4);tone(t0+d,960,780,.2,'sawtooth',.05,3000,2);}}
+  else if(k==='fanfare'){const n=[[0,392,.14],[.16,392,.14],[.32,523,.5]];for(const [d,f,l] of n){for(const det of [1,1.005,.995])tone(t0+d,f*det,f*det,l,'sawtooth',.06,1800,1);tone(t0+d,f*1.5,f*1.5,l,'sawtooth',.025,1800,1);}}
+  else if(k==='whale'){tone(t0,140,310,1.1,'sine',.22,900);tone(t0+1.0,300,120,1.3,'sine',.2,900);tone(t0+.1,280,620,1.0,'triangle',.05,1200);}};}
+{const hk=honk;honk=function(){const was=honkT;hk();if(honkT!==0||was===0)return;const k=SH.horn.sel,P=ac.pos;
+  if(k==='clown'){for(const h of honkers)h.spin=1;celebrate({x:P.x,y:P.y-6,z:P.z});}
+  else if(k==='fanfare'){for(let i=0;i<6;i++){const a=i/6*TAU;setTimeout(()=>{if(mode==='fly')celebrate({x:P.x+Math.cos(a)*60,y:P.y+10+Math.random()*30,z:P.z+Math.sin(a)*60});},i*140);}if(honkers.length)setTimeout(()=>toast('Hooray! The whole island cheers.',1.8),700);}
+  else if(k==='whale'){let n=0;for(const w of (window.WHALES||[]))if(Math.hypot(w.px-P.x,w.pz-P.z)<5000){w.breach=animNow;n++;}
+    for(const e of SCARE)if(e.kind!=='flock'&&Math.hypot(e.x-P.x,e.z-P.z)<2500)e.at=animNow+.8+Math.random()*.5;
+    setTimeout(()=>toast(n?(n>1?`${n} whales answer!`:'A whale answers!')+' Look for the spout.':'Somewhere far out, a whale answers. Try again nearer the open sea.',2.6),1400);}};}
+/* clown horn: the hop gets a full twirl */
+{const uh=updHonk;updHonk=function(dt){uh(dt);if(honkT<0)return;for(const h of honkers){if(!h.spin||h.sheep!=null||!h.o)continue;const t=honkT-h.ph;if(t>0&&t<1.8)h.o.rotation.y+=t*6;}};}
+/* ---- extra radio stations ---- */
+const BUY_STATIONS=[
+  {id:'shanty',fq:'96.3',name:'Sea Shanty Hour',desc:'Squeezebox, stomps and claps. Everyone on the boat sings along.',bpm:100,sw:.1,lp:3000,minor:false,cost:250},
+  {id:'chip',fq:'107.9',name:'8-Bit Skies',desc:'Bleepy square waves and a bouncy bass, like the arcade on the pier.',bpm:124,sw:0,lp:5200,minor:false,cost:350},
+  {id:'uke',fq:'90.1',name:'Ukulele Breeze',desc:'A ukulele, a little whistle and waves on the sand. Very relaxed.',bpm:88,sw:.18,lp:3400,minor:false,cost:300}];
+function syncStations(){for(const S of BUY_STATIONS){const has=STATIONS.some(q=>q.id===S.id);if(SH.radio.owned.includes(S.id)&&!has)STATIONS.push(S);}
+  DIAL.length=0;DIAL.push(...STATIONS.map(s=>s.id),'off');DIAL_PICS.length=0;DIAL.forEach((_,i)=>DIAL_PICS.push(dialPic(i)));updRadioBtn();}
+syncStations();
+{const pl=music.play.bind(music);music.play=function(st,t){const id=this.st.id;if(!['shanty','chip','uke'].includes(id))return pl(st,t);
+  const ch=this.prog[this.bar%4],root=48+this.key+ch[0],iv=this.Q[ch[1]],beat=60/this.bpm,R=Math.random,maj=[0,2,4,5,7,9,11,12,14,16];const c=snd.ctx;
+  const sq=(m,tt,len,v,type='square',lp=2600)=>{const o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();o.type=type;o.frequency.value=this.hz(m);f.type='lowpass';f.frequency.value=lp;
+    g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(v,tt+.008);g.gain.setValueAtTime(v,tt+len*.7);g.gain.exponentialRampToValueAtTime(.0005,tt+len);o.connect(f);f.connect(g);g.connect(this.bus);o.start(tt);o.stop(tt+len+.05);};
+  if(id==='shanty'){   // squeezebox chords on the off-beat, stomp on 1 and 3, claps on 2 and 4, a bouncing bass and a tune
+    if(st%4===0)this.bass(root-12+(st%8?7:0),t,beat*.8,.24);if(st%4===2)iv.slice(0,3).forEach(x=>sq(root+12+x,t,beat*.4,.022,'sawtooth',1500));
+    if(st===0||st===8)this.kick(t,.5);if(st===4||st===12){this.nz(t,'bandpass',1400,1.2,.14,.12);this.nz(t+.012,'bandpass',2100,1.2,.08,.1);}
+    if(st%2===0&&R()<.55)sq(60+this.key+maj[(R()*8)|0],t,beat*(R()<.3?.9:.45),.04,'sawtooth',2000);}
+  else if(id==='chip'){   // arpeggios, a pulse bass and noise drums
+    sq(root+12+iv[st%4]+(st%8>3?12:0),t,beat*.22,.025,'square',4800);if(st%4===0)sq(root-12+(st%8?7:0),t,beat*.9,.07,'triangle',1200);
+    if(st===0||st===8||st===10)this.kick(t,.35);if(st===4||st===12)this.nz(t,'highpass',2200,.7,.1,.09);if(st%2===1)this.hat(t,.018);
+    if(st%4===0&&R()<.5)sq(72+this.key+maj[(R()*8)|0],t,beat*.9,.02,'square',5000);}
+  else {   // ukulele strums, soft shaker, a whistled tune now and then
+    if(st===0||st===6||st===8||st===12||st===14)iv.slice(0,4).forEach((x,i)=>this.pluck(root+12+x,t+i*.018,.25,.03));
+    if(st===0||st===10)this.bass(root-12,t,beat*.9,.18);this.shaker(t,st%2?.012:.022);
+    if(st%4===0&&R()<.35)sq(84+this.key+maj[(R()*8)|0],t,beat*(R()<.5?.6:1.4),.018,'sine',4000);}};}
+/* ---- shop rows for gadgets and sounds ---- */
+function gadgetsHTML(row,buy){return GADGETS.map(u=>{const lv=SH[u.id];return row(`${u.name} <span style="display:inline;font-family:var(--mono);font-size:13px;color:var(--ink2)">${'■'.repeat(lv)+'□'.repeat(u.max-lv)}</span>`,u.desc,lv>=u.max?'<button disabled style="opacity:.55">FITTED</button>':buy(`data-gad="${u.id}"`,u.cost[lv]),u.id);}).join('');}
+function soundsHTML(row,buy){
+  const horns=HORNS.map(([id,name,desc,cost])=>{const own=SH.horn.owned.includes(id),sel=SH.horn.sel===id;return row(name+(sel?' <span style="display:inline;font-size:13px;color:#3f8f4a">FITTED</span>':''),desc,sel?'<button disabled style="opacity:.55">IN USE</button>':own?`<button data-horn="${id}">USE IT</button>`:buy(`data-horn="${id}"`,cost),'horn_'+id);}).join('');
+  const st=BUY_STATIONS.map(S=>{const own=SH.radio.owned.includes(S.id);return row(`${S.fq} ${S.name}`,S.desc,own?`<button data-tune="${S.id}">TUNE IN</button>`:buy(`data-radio="${S.id}"`,S.cost),'radio');}).join('');
+  return `<h3>HORNS</h3>${horns}<h3>RADIO STATIONS</h3><p style="font-size:13px;color:var(--ink2)">New stations join the dial up top, after the five you already get.</p>${st}`;}
+function wireGadgetShop(s,onBack,pay,tab){const B=$('cardBody'),again=()=>shopCard(s,onBack,tab);
+  B.querySelectorAll('[data-gad]').forEach(b=>b.addEventListener('click',()=>{const u=GADGETS.find(q=>q.id===b.dataset.gad),lv=SH[u.id];if(lv>=u.max||!pay(u.cost[lv]))return;SH[u.id]++;saveL();
+    if(u.id==='charm')charmLeft=1;if(u.id==='hover')hoverE=1;buildGadgetUI();toast(`${u.name}: fitted.`,1.6);again();}));
+  B.querySelectorAll('[data-horn]').forEach(b=>b.addEventListener('click',()=>{const h=HORNS.find(q=>q[0]===b.dataset.horn);if(!SH.horn.owned.includes(h[0])){if(!pay(h[3]))return;SH.horn.owned.push(h[0]);}SH.horn.sel=h[0];saveL();
+    const m=mode;mode='fly';snd.honk();mode=m;again();}));
+  B.querySelectorAll('[data-radio]').forEach(b=>b.addEventListener('click',()=>{const S=BUY_STATIONS.find(q=>q.id===b.dataset.radio);if(!pay(S.cost))return;SH.radio.owned.push(S.id);saveL();syncStations();setStation(S.id,true);toast(`Now playing: ${S.fq} ${S.name}`,2);again();}));
+  B.querySelectorAll('[data-tune]').forEach(b=>b.addEventListener('click',()=>{setStation(b.dataset.tune,true);toast('Tuned in.',1.2);}));}
+setTimeout(buildGadgetUI,0);
+{const u=updSwitchesFx;updSwitchesFx=function(dt){u(dt);updGadgets(dt);};}
+/* shop icons for the new things: 16px pixel pictures like the rest of the counter */
+{const I='#241c2e',draw=(k,fn)=>{const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d'),P=(col,a,b,w=1,h=1)=>{x.fillStyle=col;x.fillRect(a,b,w,h);};
+    const disc=(cx,cy,r,col)=>{for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)if(i*i+j*j<=r*r+r*.6)P(col,cx+i,cy+j);};fn(P,disc);PART_IMG[k]=c.toDataURL();};
+  // Albatross: twin booms and two engines, from above
+  draw('boom',(P)=>{P(I,0,5,16,3);P('#f3e7cf',1,6,14,1);P(I,6,2,4,11);P('#f3e7cf',7,3,2,9);P('#d2493c',7,3,2,1);for(const x of [3,12]){P(I,x-1,4,3,11);P('#f3e7cf',x,5,1,9);P('#d2493c',x,14,1,1);P('#8a9098',x-1,3,3,1);}P(I,2,13,12,2);P('#f3e7cf',3,13,10,1);});
+  // Grand Clipper: a flying boat side on, on the water
+  draw('clipper',(P)=>{P('#4a90b8',0,14,16,2);P(I,1,7,14,6);P('#f3e7cf',2,8,12,2);P('#d2493c',2,10,12,2);P(I,13,4,3,4);P('#d2493c',14,5,1,3);P(I,3,5,9,2);P('#f3e7cf',4,5,7,1);for(const x of [4,6,9])P('#7fb8e8',x,8,1,1);P(I,0,9,2,2);P('#8a9098',4,4,2,1);P('#8a9098',8,4,2,1);});
+  // soft-touch gear: a spring strut and a wheel
+  draw('gear',(P,d)=>{P(I,7,0,3,4);for(let k=0;k<4;k++){P(I,5,4+k*2,7,1);P('#c8ccd2',6,4+k*2,5,1);}P(I,7,12,3,1);d(8,13,2,I);P('#5a6068',8,13,1,1);P('#3f8f4a',12,2,3,3);P('#ffffff',13,3,1,1);});
+  // lucky horseshoe
+  draw('charm',(P)=>{for(const [x,y] of [[3,3],[3,4],[3,5],[3,6],[3,7],[3,8],[4,9],[4,10],[5,11],[6,12],[7,12],[8,12],[9,12],[10,11],[11,10],[11,9],[12,8],[12,7],[12,6],[12,5],[12,4],[12,3]]){P(I,x-1,y-1,3,3);}
+    for(const [x,y] of [[3,3],[3,5],[3,7],[4,9],[5,11],[7,12],[9,12],[10,11],[11,9],[12,7],[12,5],[12,3]])P('#c8ccd2',x,y,1,2);for(const [x,y] of [[2,5],[2,8],[13,5],[13,8]])P(I,x,y);P('#ffd36b',7,4,2,2);P('#fff2b0',7,4,1,1);});
+  // paint cannon: a splat
+  draw('cannon',(P,d)=>{d(8,9,5,I);d(8,9,4,'#ff4f8a');P(I,1,3,3,3);P('#ffd23a',2,4,1,1);P(I,12,2,3,3);P('#3ac8f0',13,3,1,1);P(I,13,12,3,3);P('#7ae05a',14,13,1,1);P('#ffb0c8',6,7,2,2);});
+  // hover fans: a ducted fan from above
+  draw('hover',(P,d)=>{d(8,8,7,I);d(8,8,6,'#8a9098');d(8,8,4,'#3a3440');P('#c8ccd2',8,4,1,9);P('#c8ccd2',4,8,9,1);d(8,8,1,'#6fe08a');});
+  // horns
+  draw('horn_air',(P)=>{P(I,1,5,4,6);P('#c8904a',2,6,2,4);P(I,5,4,10,8);P('#e8b868',6,5,8,6);P('#fff2b0',6,5,8,1);P(I,14,3,2,10);});
+  draw('horn_clown',(P,d)=>{d(4,8,3,I);d(4,8,2,'#d2493c');P(I,7,7,4,3);P('#e8b868',8,8,2,1);P(I,10,5,5,7);P('#ffd36b',11,6,3,5);P('#fff2b0',11,6,1,5);});
+  draw('horn_fanfare',(P)=>{P(I,0,7,9,3);P('#ffd36b',1,8,7,1);P(I,8,4,7,9);P('#e8b868',9,5,5,7);P('#fff2b0',9,5,1,7);P('#d2493c',3,10,3,4);P('#ffd36b',4,10,1,4);});
+  draw('horn_whale',(P)=>{P('#4a90b8',0,12,16,4);P(I,2,7,11,6);P('#3a4a5a',3,8,9,4);P('#5a6a7a',3,8,6,1);P(I,12,5,3,4);P('#3a4a5a',13,6,1,2);P('#ffffff',5,9,1,1);P('#cfe6ee',6,2,1,4);P('#cfe6ee',4,3,1,2);P('#cfe6ee',8,3,1,2);});
+  // radio
+  draw('radio',(P)=>{P(I,1,4,14,10);P('#8a5a34',2,5,12,8);P('#e8dcc0',3,6,6,3);P('#d2493c',5,6,1,3);P(I,11,6,2,2);P(I,11,10,2,2);P('#6fe08a',4,11,2,1);P(I,10,1,1,3);P('#c8ccd2',11,0,1,1);});}
 
 /* ---------- portrait wallpapers ----------
    Each character's background is a little wallpaper for who they are and where they live. Patterns are kept soft

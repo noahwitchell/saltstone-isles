@@ -12,22 +12,25 @@ const COIN_IMG=(()=>{const c=document.createElement('canvas');c.width=c.height=8
 function coinTag(n){return `<img src="${COIN_IMG}" alt="coins" style="width:12px;height:12px;image-rendering:pixelated;vertical-align:-1px;margin-right:2px">${n.toLocaleString()}`;}
 function addCoins(n){if(!n)return;log.coins+=n;saveL();updScore();const e=$('score');if(e){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');}}
 const UPG=[
-  {id:'engine',name:'Engine tune-up',desc:'More power: faster climbs and a little more speed.',max:3,cost:[100,180,280]},
-  {id:'speed',name:'Streamlining',desc:'Smoother skin, a finer-pitch prop and wheel spats: a higher top speed.',max:3,cost:[90,170,260]},
-  {id:'ceiling',name:'Supercharger',desc:'Keeps the engine breathing in thin air, so you can climb higher.',max:3,cost:[80,160,240],note:()=>`Ceiling now ${Math.round(CEIL*3.28084/100)*100} ft.`},
-  {id:'wings',name:'Long wings',desc:'Longer wings: more lift, slower landings, a better climb. You\'ll see them.',max:2,cost:[120,220]},
-  {id:'pod',name:'Cargo pod',desc:'A belly pod: one more parcel on every air-drop run.',max:2,cost:[70,150]},
-  {id:'guard',name:'Terrain guard',desc:'Watches the ground ahead and pulls you clear before a crash. Level 2 also steers you round rock spires and arches.',max:2,cost:[120,220]},
-  {id:'wind',name:'Bigger tailwind tank',desc:'One more tailwind charge.',max:2,cost:[60,140]},
-  {id:'up',name:'Bigger updraft tank',desc:'One more updraft charge.',max:2,cost:[50,120]},
-  {id:'quick',name:'Quick refill',desc:'Tailwinds and updrafts come back faster.',max:2,cost:[80,160]},
+  {id:'engine',name:'Engine tune-up',desc:'More power: faster climbs and a little more speed.',max:3,cost:[150,350,700]},
+  {id:'speed',name:'Streamlining',desc:'Smoother skin, a finer-pitch prop and wheel spats: a higher top speed.',max:3,cost:[120,300,600]},
+  {id:'ceiling',name:'Supercharger',desc:'Keeps the engine breathing in thin air, so you can climb higher.',max:3,cost:[100,250,500],note:()=>`Ceiling now ${Math.round(CEIL*3.28084/100)*100} ft.`},
+  {id:'wings',name:'Long wings',desc:'Longer wings: more lift, slower landings, a better climb. You\'ll see them.',max:2,cost:[200,450]},
+  {id:'pod',name:'Cargo pod',desc:'A belly pod: one more parcel on every air-drop run.',max:2,cost:[100,250]},
+  {id:'guard',name:'Terrain guard',desc:'Watches the ground ahead and pulls you clear before a crash. Level 2 also steers you round rock spires and arches.',max:2,cost:[250,600]},
+  {id:'wind',name:'Bigger tailwind tank',desc:'One more tailwind charge.',max:2,cost:[80,200]},
+  {id:'up',name:'Bigger updraft tank',desc:'One more updraft charge.',max:2,cost:[60,160]},
+  {id:'quick',name:'Quick refill',desc:'Tailwinds and updrafts come back faster.',max:2,cost:[150,400]},
 ];
-/* planes: stats multiply the Puddle Jumper's. pips = speed, climb, agility, gentle landings (1-5) */
+/* planes: stats multiply the Puddle Jumper's. pips = speed, climb, agility, gentle landings (1-5). K = how big it is
+   (it sits taller, the camera stands further back), eng = engine pitch (big engines sound deeper) */
 const PLANES=[
   {id:'cub',name:'Puddle Jumper',cost:0,desc:'The old faithful. Steady, forgiving, good at everything.',T:1,cd:1,S:1,vp:0,roll:1,pitch:1,mass:1,parcels:0,pips:[3,3,3,4]},
-  {id:'bi',name:'Bluebird',cost:250,desc:'A biplane. Slow and floaty, and it rolls and loops like nothing else.',T:.95,cd:1.3,S:1.3,vp:-6,roll:1.6,pitch:1.35,mass:.95,parcels:0,pips:[2,3,5,5]},
-  {id:'float',name:'Pelican',cost:350,desc:'A big floatplane. Lands on any calm water and carries two extra parcels for air drops. Gus swears there are sea caves only a floatplane can get into.',T:1.18,cd:1.2,S:1.3,vp:-2,roll:.85,pitch:.9,mass:1.12,parcels:2,floats:true,pips:[2,3,2,4]},
-  {id:'racer',name:'Gannet',cost:450,desc:'A low-wing racer. Fast and slippery. It lands hot, so mind your speed.',T:1.3,cd:.68,S:.85,vp:20,roll:1.35,pitch:1.05,mass:1,parcels:0,pips:[5,4,4,2]},
+  {id:'bi',name:'Bluebird',cost:600,desc:'A biplane. Slow and floaty, and it rolls and loops like nothing else.',T:.95,cd:1.3,S:1.3,vp:-6,roll:1.6,pitch:1.35,mass:.95,parcels:0,pips:[2,3,5,5]},
+  {id:'float',name:'Pelican',cost:1200,K:1.35,eng:.85,desc:'A big, heavy floatplane. Lands on any calm water and carries two extra parcels for air drops. Gus swears there are sea caves only a floatplane can get into.',T:1.5,cd:1.35,S:1.75,vp:-3,roll:.7,pitch:.78,mass:1.6,parcels:2,floats:true,pips:[2,3,2,4]},
+  {id:'racer',name:'Gannet',cost:1800,desc:'A low-wing racer. Fast and slippery. It lands hot, so mind your speed.',T:1.3,cd:.68,S:.85,vp:20,roll:1.35,pitch:1.05,mass:1,parcels:0,pips:[5,4,4,2]},
+  {id:'boom',name:'Albatross',cost:4000,K:1.75,eng:.62,twin:true,desc:'A twin-boom, twin-engine cargo hauler with a belly like a barn. Slow to turn, slow to stop, and it carries four extra parcels. You\'ll want a long runway.',T:2.6,cd:1.75,S:3.1,vp:-6,roll:.5,pitch:.55,mass:3.3,parcels:4,pips:[2,2,1,3]},
+  {id:'clipper',name:'Grand Clipper',cost:9000,K:1.9,eng:.5,desc:'A four-engine flying boat, the biggest thing in the sky. Lands on the sea or a runway, carries six extra parcels, and turns like a cathedral. Save up.',T:4.4,cd:2.4,S:4.6,vp:-10,roll:.36,pitch:.42,mass:5.2,parcels:6,floats:true,pips:[2,1,1,3]},
 ];
 
 const PAINTS=[['classic','Classic',0xf3e7cf,0xd2493c,0],['sky','Sky blue',0xdcecf6,0x2f6fb0,40],['forest','Forest',0xe8e4c8,0x2f6a3a,40],['sunset','Sunset',0xffe2b8,0xe2703f,40],
@@ -38,10 +41,18 @@ function applyUpgrades(){
   const PL=PLANES.find(p=>p.id===SH.plane.sel)||PLANES[0];
   WIND_N=5+SH.wind;UP_N=5+SH.up;WIND_CD=[5,3.8,2.8][SH.quick];UP_CD=[6,4.6,3.4][SH.quick];windCharges=Math.min(windCharges,WIND_N);if(windWait>WIND_CD)windWait=WIND_CD;upCharges=Math.min(upCharges,UP_N);
   AC.Tmax=AC0.Tmax*PL.T*(1+.09*SH.engine);AC.CD0=AC0.CD0*PL.cd*(1-.08*SH.speed);AC.Vp=AC0.Vp+PL.vp+5*SH.speed;
-  AC.S=AC0.S*PL.S*(1+.08*SH.wings);AC.span=AC0.span*(1+.12*SH.wings);AC.Kr=AC0.Kr*PL.roll;AC.Ke=AC0.Ke*PL.pitch;AC.mass=AC0.mass*PL.mass;
-  CEIL=[1500,2300,3200,4500][SH.ceiling];PARCEL_SPARE=2+(PL.parcels||0)+SH.pod;PLANE_FLOATS=!!PL.floats;if(!PLANE_FLOATS&&typeof floatsOn!=='undefined'&&floatsOn&&ac.ground)setFloats(false);
-  const P=PAINTS.find(p=>p[0]===SH.paint.sel)||PAINTS[0],np=buildPlane({body:P[2],trim:P[3]},{model:PL.id,wingK:1+.12*SH.wings,spats:SH.speed>=1&&PL.id!=='float',pod:SH.pod>0}),U=plane.userData,N_=np.userData;
-  U.bodyM.geometry.dispose();U.bodyM.geometry=N_.bodyM.geometry;U.wingM.geometry.dispose();U.wingM.geometry=N_.wingM.geometry;U.blades.position.copy(N_.blades.position);U.disc.position.copy(N_.disc.position);
+  PLANE_K=PL.K||1;ENG_K=PL.eng||1;plane.scale.setScalar(PLANE_K);AC.gearH=AC0.gearH*PLANE_K;
+  AC.S=AC0.S*PL.S*(1+.08*SH.wings);AC.span=AC0.span*(1+.12*SH.wings)*({boom:1.62,clipper:2.1}[PL.id]||1)*PLANE_K;
+  /* contact points (wheels, wingtips, nose, tail) grow with the plane */
+  if(!window.GEAR0){window.GEAR0=GEAR.map(v=>v.clone());window.BODY0=BODY.map(v=>v.clone());}
+  GEAR.forEach((v,i)=>v.copy(GEAR0[i]).multiplyScalar(PLANE_K));BODY.forEach((v,i)=>{v.copy(BODY0[i]).multiplyScalar(PLANE_K);if(i<2)v.x=Math.sign(v.x)*AC.span/2;});AC.Kr=AC0.Kr*PL.roll;AC.Ke=AC0.Ke*PL.pitch;AC.mass=AC0.mass*PL.mass;
+  CEIL=[1500,2300,3200,4500][SH.ceiling];PARCEL_SPARE=2+(PL.parcels||0)+SH.pod;const hadFloats=PLANE_FLOATS;PLANE_FLOATS=!!PL.floats;if(!PLANE_FLOATS&&typeof floatsOn!=='undefined'&&floatsOn&&ac.ground){setFloats(false);if(hadFloats){ac.floats=0;floatG.visible=false;}}
+  const P=PAINTS.find(p=>p[0]===SH.paint.sel)||PAINTS[0],np=buildPlane({body:P[2],trim:P[3]},{model:PL.id,wingK:1+.12*SH.wings,spats:SH.speed>=1&&!PL.floats,pod:SH.pod>0}),U=plane.userData,N_=np.userData;
+  U.bodyM.geometry.dispose();U.bodyM.geometry=N_.bodyM.geometry;U.wingM.geometry.dispose();U.wingM.geometry=N_.wingM.geometry;
+  /* one prop per engine: the plane's own prop goes on the first, spares are made for the rest */
+  const pp=N_.props;U.blades.position.set(...pp[0]);U.disc.position.set(pp[0][0],pp[0][1],pp[0][2]-.02);if(!U.extra)U.extra=[];
+  while(U.extra.length<pp.length-1){const b=U.blades.clone(),d=new THREE.Mesh(U.disc.geometry,U.disc.material.clone());plane.add(b,d);U.extra.push({b,d,ph:U.extra.length*1.3+.7});}
+  U.extra.forEach((e,i)=>{const p=pp[i+1];e.b.visible=e.d.visible=!!p;if(p){e.b.position.set(...p);e.d.position.set(p[0],p[1],p[2]-.02);}});
   const S=SMOKES.find(s=>s[0]===SH.smoke.sel)||SMOKES[0];smokeMat.uniforms.uSmokeC.value.setRGB(...S[2]);
   if(typeof updWindUI==='function')updWindUI();if(typeof updUpUI==='function')updUpUI();if(typeof updFunUI==='function')updFunUI();}
 /* terrain guard: looks ahead along your path; if the ground, the sea (without floats), a tree line or (level 2) a rock
@@ -97,27 +108,37 @@ const PART_IMG=(()=>{const out={},I='#241c2e';
   side('racer','#ffe2b8','#e2703f',(P,d,b,t)=>{P(I,0,6,15,3);P(b,1,7,13,1);P(t,1,8,12,1);P(I,7,5,4,1);P('#7fb8e8',8,5,2,1);P(I,0,3,2,4);P(t,0,3,1,3);P(I,4,9,7,2);P(t,4,9,7,1);P(I,15,5,1,5);P(I,6,11,1,2);P(I,5,12,3,2);});
   return out;})();
 const partImg=k=>PART_IMG[k]?`<img src="${PART_IMG[k]}" alt="" style="width:44px;height:44px;image-rendering:pixelated;flex:none;background:#fff8ec;border:2px solid #241c2e;border-radius:4px;padding:2px">`:'';
-function shopCard(s,onBack){const meet=!log.met.gus;if(meet){log.met.gus=1;saveL();}
+/* Gus's garage, in tabs so it doesn't scroll forever: planes, parts, gadgets, sounds, looks, and your co-pilot */
+const SHOP_TABS=[['planes','PLANES'],['parts','PARTS'],['gadgets','GADGETS'],['sounds','HORNS & RADIO'],['looks','PAINT & SMOKE'],['pet','CO-PILOT']];
+function shopCard(s,onBack,tab){const meet=!log.met.gus;if(meet){log.met.gus=1;saveL();}tab=tab||shopCard.last||'planes';shopCard.last=tab;
   const row=(name,desc,btn,img)=>`<div class="tog">${img?partImg(img):''}<div style="flex:1"><b>${name}</b><span>${desc}</span></div>${btn}</div>`;
   const buy=(attr,cost,label)=>`<button ${attr} ${log.coins<cost?'disabled style="opacity:.45"':''}>${label||'BUY'} · ${coinTag(cost)}</button>`;
-  const ups=UPG.map(u=>{const lv=SH[u.id];return row(`${u.name} <span style="display:inline;font-family:var(--mono);font-size:13px;color:var(--ink2)">${'■'.repeat(lv)+'□'.repeat(u.max-lv)}</span>`,u.desc+(u.note?' '+u.note():''),lv>=u.max?'<button disabled style="opacity:.55">MAXED</button>':buy(`data-up="${u.id}"`,u.cost[lv]),u.id);}).join('');
-  const pip=n=>'■'.repeat(n)+'□'.repeat(5-n);
-  const planes=PLANES.map(p=>{const own=SH.plane.owned.includes(p.id),sel=SH.plane.sel===p.id;
-    const stats=`<span style="display:block;font-family:var(--mono);font-size:13px;color:var(--ink2);line-height:1.3">SPEED ${pip(p.pips[0])} &nbsp;CLIMB ${pip(p.pips[1])}<br>AGILITY ${pip(p.pips[2])} &nbsp;LANDING ${pip(p.pips[3])}</span>`;
+  const pip=n=>'■'.repeat(n)+'□'.repeat(5-n);let body='';
+  if(tab==='planes')body=PLANES.map(p=>{const own=SH.plane.owned.includes(p.id),sel=SH.plane.sel===p.id;
+    const stats=`<span style="display:block;font-family:var(--mono);font-size:13px;color:var(--ink2);line-height:1.3">SPEED ${pip(p.pips[0])} &nbsp;CLIMB ${pip(p.pips[1])}<br>AGILITY ${pip(p.pips[2])} &nbsp;LANDING ${pip(p.pips[3])}${p.K>1.5?' &nbsp;SIZE ■■■■■':''}</span>`;
     return row(p.name+(sel?' <span style="display:inline;font-size:13px;color:#3f8f4a">FLYING</span>':''),p.desc+stats,sel?'<button disabled style="opacity:.55">IN USE</button>':(own?`<button data-plane="${p.id}">FLY IT</button>`:buy(`data-plane="${p.id}"`,p.cost)),p.id);}).join('');
-  const sw=(list,kind)=>list.map(([id,name,a,b,cost])=>{const own=SH[kind].owned.includes(id),sel=SH[kind].sel===id,bg=kind==='paint'?`linear-gradient(135deg,#${a.toString(16).padStart(6,'0')} 55%,#${b.toString(16).padStart(6,'0')} 55%)`:`rgb(${a.map(v=>Math.round(v*255)).join(',')})`,price=kind==='paint'?cost:b;
-    return `<button data-${kind}="${id}" style="background:${bg};min-width:96px;padding:6px 8px;font-size:13px;${sel?'outline:3px solid #241c2e;outline-offset:1px;':''}${!own&&log.coins<price?'opacity:.5;':''}"><span style="background:#fff8ecdd;padding:1px 4px">${name}${own?'':' · '+price}</span></button>`;}).join('');
+  else if(tab==='parts')body=UPG.map(u=>{const lv=SH[u.id];return row(`${u.name} <span style="display:inline;font-family:var(--mono);font-size:13px;color:var(--ink2)">${'■'.repeat(lv)+'□'.repeat(u.max-lv)}</span>`,u.desc+(u.note?' '+u.note():''),lv>=u.max?'<button disabled style="opacity:.55">MAXED</button>':buy(`data-up="${u.id}"`,u.cost[lv]),u.id);}).join('');
+  else if(tab==='gadgets')body=`<p style="font-size:14px">Things that change how you fly. The PAINT and HOVER switches appear beside your other switches once they're fitted.</p>`+gadgetsHTML(row,buy);
+  else if(tab==='sounds')body=soundsHTML(row,buy);
+  else if(tab==='pet')body=typeof petShopHTML==='function'?petShopHTML():'';
+  else {const sw=(list,kind)=>list.map(([id,name,a,b,cost])=>{const own=SH[kind].owned.includes(id),sel=SH[kind].sel===id,bg=kind==='paint'?`linear-gradient(135deg,#${a.toString(16).padStart(6,'0')} 55%,#${b.toString(16).padStart(6,'0')} 55%)`:`rgb(${a.map(v=>Math.round(v*255)).join(',')})`,price=kind==='paint'?cost:b;
+      return `<button data-${kind}="${id}" style="background:${bg};min-width:96px;padding:6px 8px;font-size:13px;${sel?'outline:3px solid #241c2e;outline-offset:1px;':''}${!own&&log.coins<price?'opacity:.5;':''}"><span style="background:#fff8ecdd;padding:1px 4px">${name}${own?'':' · '+price}</span></button>`;}).join('');
+    body=`<h3>PAINT</h3><div class="btns">${sw(PAINTS,'paint')}</div><h3>SMOKE COLOR</h3><div class="btns">${sw(SMOKES,'smoke')}</div>`;}
+  const tabs=`<div class="shoptabs">${SHOP_TABS.map(([k,l])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${k==='pet'?petName().toUpperCase():l}</button>`).join('')}</div>`;
   showCard(`<div class="who"><img src="${portrait('gus')}" alt=""><div><b>Gus's garage</b><span>GUS AMARI · MECHANIC · HARBOR FIELD</span></div></div>
-    ${meet?`<p class="say">“${MEET.gus}”</p>`:''}<p class="say">“${['What are we fixing today?','Bring the plane round the back and I\'ll have a look.','Coins in the jar, upgrades on the plane. Simple.'][(log.flights||0)%3]}”</p>
-    <div class="sub" style="font-size:16px">YOU HAVE ${coinTag(log.coins)} COINS</div>
-    <h3>PLANES</h3>${planes}<h3>PARTS AND UPGRADES</h3>${ups}<h3>PAINT</h3><div class="btns">${sw(PAINTS,'paint')}</div><h3>SMOKE COLOR</h3><div class="btns">${sw(SMOKES,'smoke')}</div>
-    <p style="font-size:13px;color:var(--ink2)">Coins come from delivering mail, air drops, errands, new landmarks and good landings.</p>`,
+    ${meet?`<p class="say">“${MEET.gus}”</p>`:''}<p class="say">“${['What are we fixing today?','Bring the plane round the back and I\'ll have a look.','Coins in the jar, upgrades on the plane. Simple.','The big ones cost big. Save up, it\'s worth it.'][(log.flights||0)%4]}”</p>
+    <div class="sub" style="font-size:16px">YOU HAVE ${coinTag(log.coins)} COINS</div>${tabs}${body}
+    <p style="font-size:13px;color:var(--ink2)">Coins come from delivering mail, air drops, errands, new landmarks, visits and good landings.</p>`,
     [['Back',()=>{if(onBack)onBack();else if(s)showCard(`<h2>${s.name}</h2><p>All fixed up.</p>`,[['Take off',()=>spawnField(s),true],['Look around first',()=>{hideModal();mode='fly';}]]);else back();},true]]);
-  const B=$('cardBody'),pay=c=>{if(log.coins<c){toast('Not enough coins yet.',1.4);return false;}log.coins-=c;saveL();updScore();snd.beep(1320);setTimeout(()=>snd.beep(1760),90);return true;};
+  const B=$('cardBody'),pay=c=>{if(log.coins<c){toast('Not enough coins yet.',1.4);return false;}log.coins-=c;saveL();updScore();snd.beep(1320);setTimeout(()=>snd.beep(1760),90);return true;},again=()=>shopCard(s,onBack,tab);
+  B.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{snd.click();shopCard(s,onBack,b.dataset.tab);}));
   B.querySelectorAll('[data-up]').forEach(b=>b.addEventListener('click',()=>{const u=UPG.find(q=>q.id===b.dataset.up),lv=SH[u.id];if(lv>=u.max||!pay(u.cost[lv]))return;SH[u.id]++;saveL();applyUpgrades();
-    if(u.id==='wind')windCharges=WIND_N;if(u.id==='up')upCharges=UP_N;toast(`${u.name}: fitted.`,1.6);shopCard(s,onBack);}));
+    if(u.id==='wind')windCharges=WIND_N;if(u.id==='up')upCharges=UP_N;toast(`${u.name}: fitted.`,1.6);again();}));
   B.querySelectorAll('[data-plane]').forEach(b=>b.addEventListener('click',()=>{const p=PLANES.find(q=>q.id===b.dataset.plane);if(!SH.plane.owned.includes(p.id)){if(!pay(p.cost))return;SH.plane.owned.push(p.id);toast(`The ${p.name} is yours!`,1.8);}
-    SH.plane.sel=p.id;saveL();applyUpgrades();snd.click();shopCard(s,onBack);}));
+    SH.plane.sel=p.id;saveL();applyUpgrades();if(ac.ground&&typeof groundH==='function')ac.pos.y=Math.max(groundH(ac.pos.x,ac.pos.z),0)+AC.gearH+floatLift();snd.click();again();}));
   for(const [kind,list] of [['paint',PAINTS],['smoke',SMOKES]])B.querySelectorAll(`[data-${kind}]`).forEach(b=>b.addEventListener('click',()=>{const it=list.find(q=>q[0]===b.dataset[kind]),own=SH[kind].owned.includes(it[0]),price=kind==='paint'?it[4]:it[3];
-    if(!own){if(!pay(price))return;SH[kind].owned.push(it[0]);}SH[kind].sel=it[0];saveL();applyUpgrades();snd.click();shopCard(s,onBack);}));}
+    if(!own){if(!pay(price))return;SH[kind].owned.push(it[0]);}SH[kind].sel=it[0];saveL();applyUpgrades();snd.click();again();}));
+  if(typeof wirePetShop==='function')wirePetShop(s,onBack,pay);if(typeof wireGadgetShop==='function')wireGadgetShop(s,onBack,pay,tab);}
+{const st=document.createElement('style');st.textContent=`.shoptabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px;position:sticky;top:34px;z-index:1;background:var(--paper);padding:4px 0}
+.shoptabs button{font-family:var(--mono);font-size:14px;padding:5px 9px;background:#e8dcc0;box-shadow:inset -2px -2px 0 #0002,0 2px 0 #0006}.shoptabs button.on{background:#241c2e;color:#ffd36b}`;document.head.appendChild(st);}
 applyUpgrades();window.__shopReady=true;updScore();

@@ -64,6 +64,9 @@ const GOALS=[
   {id:'cave',name:'Sea caver',hint:'Find a secret sea cave. Only floats will get you in.'},
   {id:'caves3',name:'Cave collector',hint:'Find all three secret sea caves.'},
   {id:'honk',name:'Hello down there',hint:'Honk the horn at three or more people at once.'},
+  {id:'visit1',name:'Come on in',hint:'Drop in on an islander at home. Look for the button on a landing card.'},
+  {id:'visitall',name:'Everyone knows your name',hint:'Look round every islander\'s home and chat until you know them all.'},
+  {id:'splat25',name:'Splat happy',hint:'Splat 25 balloons of paint with the paint cannon from Gus\'s garage.'},
   {id:'errand',name:'Good neighbour',hint:'Finish an errand for an islander.'},
   {id:'errands',name:'Everybody\'s favourite',hint:'Finish every islander\'s errand.'},
 ];
@@ -554,7 +557,7 @@ function finishLanding(){
   const btns=here.length?[[`Deliver the mail (${here.length})`,()=>deliverAt(s),true]]
     :homeDone?[['Hand in the day',endDay,true]]
     :[['Take off from here',()=>spawnField(s),true],['Practice this landing',()=>spawnApproach(s,td.dirSign)],['Keep taxiing',()=>{hideModal();mode='fly';}]];
-  btns.splice(1,0,...errandBtns(s));if(s.id==='harbor')btns.splice(1,0,["Gus's garage",()=>shopCard(s)]);
+  btns.splice(1,0,...errandBtns(s));if(typeof visitBtns==='function')btns.splice(1,0,...visitBtns(s,()=>fieldCard(s)));if(s.id==='harbor')btns.splice(1,0,["Gus's garage",()=>shopCard(s)]);
   if(s.id==='harbor'&&!mail.active&&DAYS[mail.day-1])btns.splice(1,0,[`Start day ${mail.day} with Mabel`,()=>offerDay(()=>spawnField(s))]);
   showCard(`<h2>${stopped?'Landed at':'Rolled off'} ${s.name}</h2><div class="sub">${isTrip?'TRIP FROM '+stripById(fromId).name.toUpperCase()+' · ':''}${stars(total)}</div>
     <div class="rows"><span class="k">TOUCHDOWN</span><span>${Math.round(fpm)} ft/min at ${Math.round(td.kt)} kt · ${softTxt}</span><span class="s">${stars(soft)}</span>
@@ -578,7 +581,7 @@ function deliverAt(s){
       const homeDone=s.id==='harbor'&&!mail.bag.length;
       const nxt=mail.bag.length?`Next stop: <b>${dest.name}</b>.`:homeDone?'That\'s everything. Mabel is waiting to close the day.':'The bag is empty. Head home to Harbor Field.';
       showCard(`<h2>Mail delivered</h2><div class="sub">${log.stamps} STAMPS ON YOUR ROUTE CARD</div>${pick.length?`<p>Picked up: ${pick.map(o=>`<b>${o.item}</b> for ${CHARS[o.to].name.split(' ')[0]}`).join(', ')}.</p>`:''}<p>${nxt}</p>`,
-        homeDone?[['Hand in the day',endDay,true]]:[['Take off',()=>spawnField(s),true],...errandBtns(s),['Look around first',()=>{hideModal();mode='fly';}]]);return;}
+        homeDone?[['Hand in the day',endDay,true]]:[['Take off',()=>spawnField(s),true],...errandBtns(s),...(typeof visitBtns==='function'?visitBtns(s,()=>fieldCard(s)):[]),['Look around first',()=>{hideModal();mode='fly';}]]);return;}
     if(q.kind==='meet'){log.met[q.who]=1;saveL();const c=CHARS[q.who];
       showCard(`<div class="who"><img src="${portrait(q.who)}" alt=""><div><b>${c.name}</b><span>${c.role}</span></div></div><p class="say">“${MEET[q.who]}”</p>`,[['Nice to meet you',step,true]]);return;}
     const it=q.it,c=CHARS[it.to];stamp(1);addScore(100);addCoins(15);
@@ -753,7 +756,7 @@ const snd={ctx:null,
     this.ho=c.createOscillator();this.ho.type='triangle';this.ho.frequency.value=470;this.hg=c.createGain();this.hg.gain.value=0;this.ho.connect(this.hg);this.hg.connect(this.master);this.ho.start();music.start();},
   update(rpm,ias,stall,run,rough){if(!this.ctx)return;const t=this.ctx.currentTime;
     this.dv+=(Math.random()-.5)*.02-this.dr*.02;this.dv*=.9;this.dr+=this.dv;const irr=1+this.dr*.6+Math.sin(t*1.7)*.012+Math.sin(t*.43)*.018;
-    const wob=(rough>0?1+Math.sin(t*23)*.08*rough+Math.sin(t*7.3)*.06*rough:1)*irr,f=(36+rpm*62)*wob;
+    const wob=(rough>0?1+Math.sin(t*23)*.08*rough+Math.sin(t*7.3)*.06*rough:1)*irr,f=(36+rpm*62)*wob*(typeof ENG_K!=='undefined'?ENG_K:1);
     this.lfo.frequency.setTargetAtTime(f*.25*(1+this.dr),t,.08);this.lfoG.gain.setTargetAtTime(.14+Math.abs(Math.sin(t*.9))*.12,t,.2);
     this.o1.frequency.setTargetAtTime(f,t,.05);this.o2.frequency.setTargetAtTime(f*.5,t,.05);this.lp.frequency.setTargetAtTime(180+rpm*420,t,.1);
     const cut=rough>0&&Math.sin(t*11)>.6?1-.4*rough:1;
@@ -1181,14 +1184,14 @@ function updateCam(dt,t){
   if(outside){
     const bf=_c1.copy(_f);bf.y*=.4;if(bf.lengthSq()<.01)bf.set(0,0,-1);bf.normalize();
     const aglC=ac.pos.y-AC.gearH-surfH(ac.pos.x,ac.pos.z);camLow=lerp(camLow,ac.ground||mode==='crashed'?camLow*.98:1-smooth(8,70,aglC),1-Math.exp(-dt*2));
-    const des=_c2.copy(ac.pos).addScaledVector(bf,-15-camLow*5).add(_c3.set(0,4.2+camLow*2.4,0));
+    const CK=typeof PLANE_K!=='undefined'?1+(PLANE_K-1)*.9:1,des=_c2.copy(ac.pos).addScaledVector(bf,(-15-camLow*5)*CK).add(_c3.set(0,(4.2+camLow*2.4)*CK,0));
     const gh=surfH(des.x,des.z)+2;if(des.y<gh)des.y=gh;
     if(snapCam){camPos.copy(des);snapCam=false;}else camPos.lerp(des,1-Math.exp(-dt*4));
     camera.position.copy(camPos);
     if(ac.ground&&ac.u>4){const st=stripAt(ac.pos.x,ac.pos.z);if(!st||st.surf!=='paved')camera.position.y+=(hash2((t*30)|0,1,9)-.5)*.06*Math.min(ac.u/15,1);}
     camera.up.set(0,1,0).lerp(_u,.22).normalize();camera.lookAt(_c3.copy(ac.pos).addScaledVector(_f,6).add(_c2.set(0,1.2-camLow*4.4,0)));
   } else {
-    camera.position.copy(ac.pos).add(_c1.set(0,.5,-.85).applyQuaternion(ac.q));camera.quaternion.copy(ac.q).multiply(tiltQ);
+    camera.position.copy(ac.pos).add(_c1.set(0,.5,-.85).multiplyScalar(typeof PLANE_K!=='undefined'?PLANE_K:1).applyQuaternion(ac.q));camera.quaternion.copy(ac.q).multiply(tiltQ);
     if((ac.stall&&!ac.ground)||ac.rough>.3){camera.position.x+=(hash2((t*40)|0,3,3)-.5)*.04;}
   }
 }
@@ -1212,7 +1215,7 @@ function updateVisuals(dt,t){
   const U=plane.userData;U.bodyM.visible=outside;U.blades.visible=outside;
   COCK.visible=!outside&&!lookDown;if(COCK.visible&&typeof SH!=='undefined'){const md=(SH.plane||{}).sel||'cub',P=PAINTS.find(p=>p[0]===(SH.paint||{}).sel)||PAINTS[0];COCK.userData.hi.visible=md!=='bi'&&md!=='racer';COCK.userData.bi.visible=md==='bi';COCK.userData.wingMat.color.setHex(P[2]);}if(COCK.visible)COCK.userData.throttle.position.z=lerp(COCK.userData.throttle.position.z,COCK_PZ+.06-ac.throttle*.07,1-Math.exp(-dt*12));
   const running=mode!=='crashed';ac.rpm=lerp(ac.rpm,running?.22+ac.throttle*ac.pf*.78+Math.min(ac.ias/60,.3):0,1-Math.exp(-dt*3));
-  ac.prop+=ac.rpm*60*dt;U.blades.rotation.z=ac.prop;U.disc.material.opacity=running?.06+ac.rpm*.2:0;
+  ac.prop+=ac.rpm*60*dt;U.blades.rotation.z=ac.prop;U.disc.material.opacity=running?.06+ac.rpm*.2:0;if(U.extra)for(const e of U.extra){e.b.rotation.z=ac.prop+e.ph;e.d.material.opacity=U.disc.material.opacity;}
   const gh=surfH(ac.pos.x,ac.pos.z),agl=ac.pos.y-AC.gearH-gh;
   blob.visible=mode!=='crashed'&&mode!=='title'&&agl<220;if(blob.visible){plane.updateMatrix();_flat.set(1,0,0,0, 0,0,0,gh+.22, 0,0,1,0, 0,0,0,1);blob.matrix.multiplyMatrices(_flat,plane.matrix);blob.matrixWorld.copy(blob.matrix);
     blob.material.opacity=(settings.shadows?.42:.55)*(1-smooth(4,200,agl))+(ac.ground?.08:0);}
