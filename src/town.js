@@ -157,9 +157,10 @@ var townSpots=[];
   let w=0;for(let k=0;k<400&&w<3;k++){const x=(rnd()-.5)*20000,z=(rnd()-.5)*18000;if(!ringSea(x,z,260)||!isSea(x,z,-25))continue;w++;
     const body=new THREE.Mesh(merge([{geo:new THREE.IcosahedronGeometry(1,1),m:M([0,0,0],[0,0,0],[3.2,2.2,13]),color:0x3a4a5a},{geo:BOX(5,.4,2),m:M([0,.2,-12.5]),color:0x3a4a5a},{geo:BOX(.5,1.6,1.6),m:M([0,2,-2]),color:0x3a4a5a}]),toon({},false));scene.add(body);
     const spout=new THREE.Mesh(new THREE.ConeGeometry(1.8,9,7,1,true).rotateX(Math.PI),new THREE.MeshBasicMaterial({color:0xf0f6ff,transparent:true,opacity:.75,depthWrite:false}));scene.add(spout);
-    const ph=rnd()*30,hd=rnd()*TAU,W_={px:x,pz:z,breach:-1e9};(window.WHALES||(window.WHALES=[])).push(W_);
-    anims.push(t=>{const T=(t+ph)%26,u=T/26,q=hd+t*.01,px=x+Math.cos(q)*180,pz=z+Math.sin(q)*180;W_.px=px;W_.pz=pz;const up=T<5?Math.sin(T/5*Math.PI):0;
-      const bt=t-W_.breach;if(bt>=0&&bt<6){/* called by the whale-song horn: a full breach, then a big double spout */const b=Math.sin(Math.min(bt/3.2,1)*Math.PI);body.visible=bt<3.4;body.position.set(px,-6+b*17,pz);body.rotation.set(1.1-bt*.7,-q,Math.sin(bt)*.3);
-        const s=bt>2.6?Math.sin(Math.min((bt-2.6)/3,1)*Math.PI)*1.8:0;spout.visible=s>.02;spout.position.set(px,1.5+s*5,pz);spout.scale.set(s,s*1.6,s);return;}
+    const ph=rnd()*30,hd=rnd()*TAU,W_={px:x,pz:z,bx:x,bz:z,q:0,breach:-1e9,body,spout};(window.WHALES||(window.WHALES=[])).push(W_);
+    anims.push(t=>{const T=(t+ph)%26,u=T/26,q=hd+t*.01,px=W_.bx+Math.cos(q)*180,pz=W_.bz+Math.sin(q)*180;W_.px=px;W_.pz=pz;W_.q=q;const up=T<5?Math.sin(T/5*Math.PI):0;
+      const bt=t-W_.breach;body.scale.setScalar(bt>=-3&&bt<9?1.5:1);if(bt>=-3&&bt<0){/* on its way to you: a dark shape just under the surface */body.visible=true;body.position.set(px,-3.2,pz);body.rotation.set(0,-q,0);spout.visible=false;return;}
+      if(bt>=0&&bt<9){/* called by the whale-song horn: a full breach, a big splash, then spout after spout */const b=Math.sin(Math.min(bt/3.2,1)*Math.PI);body.visible=bt<3.4||bt>5;body.position.set(px,bt<3.4?-6+b*24:-2.5,pz);body.rotation.set(bt<3.4?1.1-bt*.7:0,-q,bt<3.4?Math.sin(bt)*.3:0);
+        const s=bt>2.6?Math.abs(Math.sin((bt-2.6)/2.1*Math.PI))*2.4:0;spout.visible=s>.05;spout.position.set(px,1.5+s*6,pz);spout.scale.set(s,s*2,s);return;}
       body.position.set(px,-5+up*5.2,pz);body.rotation.set(-(T/5-.5)*.5*(T<5?1:0),-q,0);body.visible=up>0;const s=T>1&&T<2.6?Math.sin((T-1)/1.6*Math.PI):0;spout.visible=s>.02;spout.position.set(px,1.5+s*5,pz);spout.scale.set(s,s,s);});}
 })();

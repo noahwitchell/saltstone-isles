@@ -410,7 +410,9 @@ function buildPlane(pal,o={}){
       {geo:BOX(1.4,.5,.08),m:M([0,.75,-5.05],[-.65,0,0]),color:glass},...[-1,1].map(sx=>({geo:BOX(.06,.35,4.2),m:M([sx*1.01,.35,-1.9]),color:glass})));
     for(let k=0;k<4;k++)for(const sx of [-1,1])body.push({geo:BOX(.07,.22,.18),m:M([sx*1.02,.36,-3.4+k*1.0]),color:dark});
     // the boom: upper and lower halves both taper and sweep up toward the tail, like a real flying-boat hull behind the step
-    body.push({geo:tailGeo(8.6,.2,.32).scale(2.0,1.3,1),m:M([0,.35,5.5]),color:cream},{geo:tailGeo(8.6,.2,.5).scale(2.02,1.7,1),m:M([0,-1.15,5.5]),color:red});
+    /* the red underside rises from the step into the boom and ends inside it, so the tail is one piece */
+    const wedge=(L,wn,y0n,y1n,wf,y0f,y1f)=>{const g=BOX(1,1,L),p=g.attributes.position;for(let i=0;i<p.count;i++){const far=p.getZ(i)>0;p.setX(i,p.getX(i)*(far?wf:wn));p.setY(i,p.getY(i)<0?(far?y0f:y0n):(far?y1f:y1n));}g.computeVertexNormals();return g;};
+    body.push({geo:tailGeo(8.6,.2,.32).scale(2.0,1.3,1),m:M([0,.35,5.5]),color:cream},{geo:wedge(5.0,2.02,-2.05,-.25,.9,.3,.62),m:M([0,0,3.7]),color:red});
     body.push({geo:BOX(6.4,.14,1.4),m:M([0,1.0,9.4]),color:cream},{geo:BOX(6.4,.15,.35),m:M([0,1.0,9.95]),color:red});
     for(const sx of [-1,0,1])body.push({geo:finGeo(sx?1.6:2.4,1.4),m:M([sx*3.1,sx?1.8:2.2,9.5]),color:red});
     const span=22*wk;wing.push({geo:BOX(span,.22,2.4),m:M([0,1.45,-1.4]),color:cream});for(const sx of [-1,1])wing.push({geo:BOX(.8,.23,2.42),m:M([sx*(span/2-.4),1.45,-1.4]),color:red});

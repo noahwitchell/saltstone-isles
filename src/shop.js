@@ -4,6 +4,7 @@
 if(log.coins==null)log.coins=0;
 if(!log.shop)log.shop={};const SH=log.shop;
 for(const k of ['wind','up','quick','engine','speed','ceiling','wings','pod','guard'])if(SH[k]==null)SH[k]=0;
+if(SH.wind>3)SH.wind=3;   // the tank used to grow one at a time; it's two at a time now, twelve at most
 if(!SH.plane)SH.plane={owned:['cub'],sel:'cub'};
 const AC0=Object.assign({},AC);
 if(!SH.paint)SH.paint={owned:['classic'],sel:'classic'};if(!SH.smoke)SH.smoke={owned:['white'],sel:'white'};
@@ -18,7 +19,7 @@ const UPG=[
   {id:'wings',name:'Long wings',desc:'Longer wings: more lift, slower landings, a better climb. You\'ll see them.',max:2,cost:[200,450]},
   {id:'pod',name:'Cargo pod',desc:'A belly pod: one more parcel on every air-drop run.',max:2,cost:[100,250]},
   {id:'guard',name:'Terrain guard',desc:'Watches the ground ahead and pulls you clear before a crash. Level 2 also steers you round rock spires and arches.',max:2,cost:[250,600]},
-  {id:'wind',name:'Bigger tailwind tank',desc:'One more tailwind charge each time. Stack them all for a hurricane.',max:6,cost:[80,200,400,700,1100,1600]},
+  {id:'wind',name:'Bigger tailwind tank',desc:'Two more tailwind charges each time, up to twelve. Stack them all for a hurricane.',max:3,cost:[150,500,1100]},
   {id:'up',name:'Bigger updraft tank',desc:'One more updraft charge.',max:2,cost:[60,160]},
   {id:'quick',name:'Quick refill',desc:'Tailwinds and updrafts come back faster.',max:2,cost:[150,400]},
 ];
@@ -39,7 +40,7 @@ const SMOKES=[['white','White',[.96,.95,.94],0],['pink','Pink',[1,.72,.82],30],[
 const PARK0={body:0xf3e7cf,trim:0xd2493c};
 function applyUpgrades(){
   const PL=PLANES.find(p=>p.id===SH.plane.sel)||PLANES[0];
-  WIND_N=5+SH.wind;UP_N=5+SH.up;WIND_CD=[5,3.8,2.8][SH.quick];UP_CD=[6,4.6,3.4][SH.quick];windCharges=Math.min(windCharges,WIND_N);if(windWait>WIND_CD)windWait=WIND_CD;upCharges=Math.min(upCharges,UP_N);
+  WIND_N=6+2*SH.wind;UP_N=5+SH.up;WIND_CD=[5,3.8,2.8][SH.quick];UP_CD=[6,4.6,3.4][SH.quick];windCharges=Math.min(windCharges,WIND_N);if(windWait>WIND_CD)windWait=WIND_CD;upCharges=Math.min(upCharges,UP_N);
   AC.Tmax=AC0.Tmax*PL.T*(1+.09*SH.engine);AC.CD0=AC0.CD0*PL.cd*(1-.08*SH.speed);AC.Vp=AC0.Vp+PL.vp+5*SH.speed;
   PLANE_K=PL.K||1;ENG_K=PL.eng||1;plane.scale.setScalar(PLANE_K);AC.gearH=AC0.gearH*PLANE_K;
   AC.S=AC0.S*PL.S*(1+.08*SH.wings);AC.span=AC0.span*(1+.12*SH.wings)*({boom:1.62,clipper:2.1}[PL.id]||1)*PLANE_K;
@@ -49,10 +50,12 @@ function applyUpgrades(){
   CEIL=[1500,2300,3200,4500][SH.ceiling];PARCEL_SPARE=2+(PL.parcels||0)+SH.pod;const hadFloats=PLANE_FLOATS;PLANE_FLOATS=!!PL.floats;if(!PLANE_FLOATS&&typeof floatsOn!=='undefined'&&floatsOn&&ac.ground){setFloats(false);if(hadFloats){ac.floats=0;floatG.visible=false;}}
   const P=PAINTS.find(p=>p[0]===SH.paint.sel)||PAINTS[0],np=buildPlane({body:P[2],trim:P[3]},{model:PL.id,wingK:1+.12*SH.wings,spats:SH.speed>=1&&!PL.floats,pod:SH.pod>0}),U=plane.userData,N_=np.userData;
   U.bodyM.geometry.dispose();U.bodyM.geometry=N_.bodyM.geometry;U.wingM.geometry.dispose();U.wingM.geometry=N_.wingM.geometry;
-  /* one prop per engine: the plane's own prop goes on the first, spares are made for the rest */
-  const pp=N_.props;U.blades.position.set(...pp[0]);U.disc.position.set(pp[0][0],pp[0][1],pp[0][2]-.02);if(!U.extra)U.extra=[];
-  while(U.extra.length<pp.length-1){const b=U.blades.clone(),d=new THREE.Mesh(U.disc.geometry,U.disc.material.clone());plane.add(b,d);U.extra.push({b,d,ph:U.extra.length*1.3+.7});}
-  U.extra.forEach((e,i)=>{const p=pp[i+1];e.b.visible=e.d.visible=!!p;if(p){e.b.position.set(...p);e.d.position.set(p[0],p[1],p[2]-.02);}});
+  /* one prop per engine. A single-engine plane uses its own prop; on twins and four-engine planes every engine gets a
+     freshly built prop and spin disc of its own (seen from front and back), and the built-in one is hidden */
+  const pp=N_.props,multi=pp.length>1;U.blades.position.set(...pp[0]);U.disc.position.set(pp[0][0],pp[0][1],pp[0][2]-.02);U.blades.visible=U.disc.visible=!multi;U.disc.material.side=THREE.DoubleSide;
+  if(!U.extra)U.extra=[];
+  while(U.extra.length<pp.length){const b=new THREE.Mesh(U.blades.geometry,U.blades.material),d=new THREE.Mesh(U.disc.geometry,new THREE.MeshBasicMaterial({color:0xe9e0d0,transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide}));plane.add(b,d);U.extra.push({b,d,ph:U.extra.length*1.3+.7});}
+  U.extra.forEach((e,i)=>{const p=multi&&pp[i];e.b.visible=e.d.visible=!!p;if(p){e.b.position.set(...p);e.d.position.set(p[0],p[1],p[2]-.02);e.d.scale.setScalar(1.15);}});
   const S=SMOKES.find(s=>s[0]===SH.smoke.sel)||SMOKES[0];smokeMat.uniforms.uSmokeC.value.setRGB(...S[2]);
   if(typeof updWindUI==='function')updWindUI();if(typeof updUpUI==='function')updUpUI();if(typeof updFunUI==='function')updFunUI();}
 /* terrain guard: looks ahead along your path; if the ground, the sea (without floats), a tree line or (level 2) a rock

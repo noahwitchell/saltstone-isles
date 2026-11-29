@@ -66,6 +66,7 @@ const GOALS=[
   {id:'honk',name:'Hello down there',hint:'Honk the horn at three or more people at once.'},
   {id:'visit1',name:'Come on in',hint:'Drop in on an islander at home. Look for the button on a landing card.'},
   {id:'visitall',name:'Everyone knows your name',hint:'Look round every islander\'s home and chat until you know them all.'},
+  {id:'whale',name:'Whale song',hint:'Call up a whale with the whale-song horn.'},
   {id:'range1',name:'Sharpshooter',hint:'Paint all five targets in one range on a single pass.'},
   {id:'rangeall',name:'Range master',hint:'Clear every paint target range.'},
   {id:'targetsall',name:'Every last bullseye',hint:'Paint every target on every range.'},
@@ -309,7 +310,7 @@ function updGates(){
 /* tailwind button: three charges, each a 6 s gust that carries you along fast and holds your height.
    Tap again while a gust is blowing and they stack: two gusts go faster, three faster still.
    Charges refill one every 5 s once every gust has died down. */
-const BOOST_V=55,BOOST_T=6,STACK=[0,1,1.7,2.25,2.75,3.2,3.6,3.95,4.4,4.9,5.5,6.2];let WIND_N=5,WIND_CD=5;   // Gus can fit bigger tanks and quicker refills
+const BOOST_V=55,BOOST_T=6,STACK=[0,1,1.7,2.25,2.75,3.2,3.6,3.95,4.4,4.9,5.5,6.2,7];let WIND_N=5,WIND_CD=5;   // Gus can fit bigger tanks and quicker refills
 let windCharges=WIND_N,windCD=0,windUiT=0,windWait=WIND_CD,windPeak=0;
 const glideAlt=(s,d)=>s.elev+AC.gearH+Math.tan(4*DEG)*d;
 function windBlock(){if(ac.ground||mode!=='fly')return 'IN THE AIR';const agl=ac.pos.y-AC.gearH-surfH(ac.pos.x,ac.pos.z);if(agl<40)return 'TOO LOW';
@@ -323,7 +324,7 @@ function useWind(){const b=windBlock();
   toast(n>1?`Tailwind ×${n}!${n>=9?' HURRICANE!':n>=7?' STORM FORCE!':n>=5?' FULL GALE!':n===3?' A proper gale.':''}`:windCharges?`Tailwind! ${windCharges} left.`:'Last tailwind for now.',1.4);
   if(!log.goals.tailwind&&n>=3)goal('tailwind');if(n>=5)goal('gale5');if(n>=2)tip('windstop','Going too fast? Hold BRAKE in the air and the tailwind stops at once.',1);updWindUI();}
 function updWindUI(){const b=$('wind');if(!b)return;const blk=windBlock(),cool=windCharges<=0,n=(ac.gusts||[]).length,fill=windCharges<WIND_N&&!n;
-  b.innerHTML=`<img src="${RICON.wind}" alt="Tailwind">${n>1?'×'+n:''}<span>${'●'.repeat(windCharges)+'○'.repeat(WIND_N-windCharges)}</span>`;
+  const dots=[...Array(WIND_N)].map((_,i)=>i<windCharges?'●':'○');b.innerHTML=`<img src="${RICON.wind}" alt="Tailwind">${n>1?'×'+n:''}<span>${dots.slice(0,6).join('')}${dots.length>6?'<br>'+dots.slice(6).join(''):''}</span>`;
   b.classList.toggle('cool',cool&&!n);b.classList.toggle('off',!!blk&&!cool);b.classList.toggle('on',n>0);
   b.style.setProperty('--w',fill?Math.round((1-windCD/windWait)*100)+'%':'0%');}
 function updWind(dt){const blowing=ac.gusts&&ac.gusts.length;

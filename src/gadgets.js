@@ -146,9 +146,7 @@ const HORNS=[['air','Semi air horn','The classic. Toot toot.',0],['clown','Clown
 {const hk=honk;honk=function(){const was=honkT;hk();if(honkT!==0||was===0)return;const k=SH.horn.sel,P=ac.pos;
   if(k==='clown'){for(const h of honkers)h.spin=1;celebrate({x:P.x,y:P.y-6,z:P.z});}
   else if(k==='fanfare'){for(let i=0;i<6;i++){const a=i/6*TAU;setTimeout(()=>{if(mode==='fly')celebrate({x:P.x+Math.cos(a)*60,y:P.y+10+Math.random()*30,z:P.z+Math.sin(a)*60});},i*140);}if(honkers.length)setTimeout(()=>toast('Hooray! The whole island cheers.',1.8),700);}
-  else if(k==='whale'){let n=0;for(const w of (window.WHALES||[]))if(Math.hypot(w.px-P.x,w.pz-P.z)<5000){w.breach=animNow;n++;}
-    for(const e of SCARE)if(e.kind!=='flock'&&Math.hypot(e.x-P.x,e.z-P.z)<2500)e.at=animNow+.8+Math.random()*.5;
-    setTimeout(()=>toast(n?(n>1?`${n} whales answer!`:'A whale answers!')+' Look for the spout.':'Somewhere far out, a whale answers. Try again nearer the open sea.',2.6),1400);}};}
+  else if(k==='whale')callWhale();};}
 /* clown horn: the hop gets a full twirl */
 {const uh=updHonk;updHonk=function(dt){uh(dt);if(honkT<0)return;for(const h of honkers){if(!h.spin||h.sheep!=null||!h.o)continue;const t=honkT-h.ph;if(t>0&&t<1.8)h.o.rotation.y+=t*6;}};}
 /* ---- extra radio stations ---- */
@@ -229,3 +227,13 @@ anims.push(t=>{const dt=shoeLast<0?0:clamp(t-shoeLast,0,.1);shoeLast=t;shoe.visi
   shoeV+=(-14*shoeA-1.6*shoeV+drive)*dt;shoeA+=shoeV*dt;shoeBV+=(-14*shoeB-1.6*shoeBV+driveB)*dt;shoeB+=shoeBV*dt;
   shoe.rotation.set(clamp(shoeB,-.6,.6)+Math.sin(t*1.1)*.03,0,clamp(shoeA,-.8,.8)+Math.sin(t*.7)*.04);
   shoe.userData.m.material.color.setHex(charmLeft>0||simT<charmGrace?0xffffff:0x707070);});
+/* the whale-song horn calls the nearest whale over to you: it swims up to open water just ahead (a dark shape under
+   the surface for a moment), breaches right in front of you and spouts. You're told which way to look. */
+function callWhale(){const P=ac.pos,W=window.WHALES||[];if(!W.length)return;axes();const hd=Math.atan2(_f.x,_f.z);let spot=null;
+  find:for(const d of [320,450,600,800,1100,1500])for(const off of [0,.5,-.5,1,-1,1.6,-1.6]){const a=hd+off,x=P.x+Math.sin(a)*d,z=P.z+Math.cos(a)*d;
+    if([0,1,2,3,4,5].every(k=>groundH(x+Math.cos(k)*50,z+Math.sin(k)*50)<-6)){spot={x,z};break find;}}
+  for(const e of SCARE)if(e.kind!=='flock'&&Math.hypot(e.x-P.x,e.z-P.z)<2500)e.at=animNow+.8+Math.random()*.5;
+  if(!spot){setTimeout(()=>toast('Somewhere far out, a whale answers.\nFly out over deep, open water and try again.',3),1200);return;}
+  const w=W.reduce((a,b)=>Math.hypot(b.px-P.x,b.pz-P.z)<Math.hypot(a.px-P.x,a.pz-P.z)?b:a);
+  w.bx=spot.x-Math.cos(w.q)*180;w.bz=spot.z-Math.sin(w.q)*180;w.breach=animNow+3;
+  setTimeout(()=>{if(mode==='fly')toast(`A whale answers! Look ${dirWord(spot.x,spot.z)}.`,3);},1200);goal('whale',true);}

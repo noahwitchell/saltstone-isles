@@ -85,7 +85,8 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #updraft{position:fixed;left:var(--sl);bottom:calc(var(--sb) + 53px);z-index:2;width:58px;height:48px;padding:0;font-family:var(--mono);font-size:10px;line-height:1;color:var(--ink);background:linear-gradient(to top,#a8dcf4 var(--w,0%),#e4f4fc var(--w,0%));box-shadow:inset -2px -2px 0 #4a8ab0, 0 2px 0 #0007;pointer-events:auto}
 #updraft img{width:28px;height:28px;image-rendering:pixelated;display:block;margin:2px auto 1px}#updraft span{display:block;font-size:10px;color:#2a6a9a}#updraft.on{background:#a8dcf4}#updraft.off{opacity:.55}
 #wind img{width:28px;height:28px;image-rendering:pixelated;display:block;margin:2px auto 1px}
-#wind span{display:block;font-size:10px;color:#a0601e}
+#wind span{display:block;font-size:8px;line-height:8px;letter-spacing:-.5px;color:#a0601e}
+#wind img{width:24px;height:24px;margin:1px auto 0}
 #wind.on{background:#ffd36b}
 #wind.off{opacity:.55}
 #wind.cool{background:linear-gradient(to top,#c9a85a var(--w,0%),#6a5a48 var(--w,0%));color:var(--paper)}
@@ -845,7 +846,9 @@ function buildPlane(pal,o={}){
       {geo:BOX(1.4,.5,.08),m:M([0,.75,-5.05],[-.65,0,0]),color:glass},...[-1,1].map(sx=>({geo:BOX(.06,.35,4.2),m:M([sx*1.01,.35,-1.9]),color:glass})));
     for(let k=0;k<4;k++)for(const sx of [-1,1])body.push({geo:BOX(.07,.22,.18),m:M([sx*1.02,.36,-3.4+k*1.0]),color:dark});
     // the boom: upper and lower halves both taper and sweep up toward the tail, like a real flying-boat hull behind the step
-    body.push({geo:tailGeo(8.6,.2,.32).scale(2.0,1.3,1),m:M([0,.35,5.5]),color:cream},{geo:tailGeo(8.6,.2,.5).scale(2.02,1.7,1),m:M([0,-1.15,5.5]),color:red});
+    /* the red underside rises from the step into the boom and ends inside it, so the tail is one piece */
+    const wedge=(L,wn,y0n,y1n,wf,y0f,y1f)=>{const g=BOX(1,1,L),p=g.attributes.position;for(let i=0;i<p.count;i++){const far=p.getZ(i)>0;p.setX(i,p.getX(i)*(far?wf:wn));p.setY(i,p.getY(i)<0?(far?y0f:y0n):(far?y1f:y1n));}g.computeVertexNormals();return g;};
+    body.push({geo:tailGeo(8.6,.2,.32).scale(2.0,1.3,1),m:M([0,.35,5.5]),color:cream},{geo:wedge(5.0,2.02,-2.05,-.25,.9,.3,.62),m:M([0,0,3.7]),color:red});
     body.push({geo:BOX(6.4,.14,1.4),m:M([0,1.0,9.4]),color:cream},{geo:BOX(6.4,.15,.35),m:M([0,1.0,9.95]),color:red});
     for(const sx of [-1,0,1])body.push({geo:finGeo(sx?1.6:2.4,1.4),m:M([sx*3.1,sx?1.8:2.2,9.5]),color:red});
     const span=22*wk;wing.push({geo:BOX(span,.22,2.4),m:M([0,1.45,-1.4]),color:cream});for(const sx of [-1,1])wing.push({geo:BOX(.8,.23,2.42),m:M([sx*(span/2-.4),1.45,-1.4]),color:red});
@@ -1162,10 +1165,11 @@ var townSpots=[];
   let w=0;for(let k=0;k<400&&w<3;k++){const x=(rnd()-.5)*20000,z=(rnd()-.5)*18000;if(!ringSea(x,z,260)||!isSea(x,z,-25))continue;w++;
     const body=new THREE.Mesh(merge([{geo:new THREE.IcosahedronGeometry(1,1),m:M([0,0,0],[0,0,0],[3.2,2.2,13]),color:0x3a4a5a},{geo:BOX(5,.4,2),m:M([0,.2,-12.5]),color:0x3a4a5a},{geo:BOX(.5,1.6,1.6),m:M([0,2,-2]),color:0x3a4a5a}]),toon({},false));scene.add(body);
     const spout=new THREE.Mesh(new THREE.ConeGeometry(1.8,9,7,1,true).rotateX(Math.PI),new THREE.MeshBasicMaterial({color:0xf0f6ff,transparent:true,opacity:.75,depthWrite:false}));scene.add(spout);
-    const ph=rnd()*30,hd=rnd()*TAU,W_={px:x,pz:z,breach:-1e9};(window.WHALES||(window.WHALES=[])).push(W_);
-    anims.push(t=>{const T=(t+ph)%26,u=T/26,q=hd+t*.01,px=x+Math.cos(q)*180,pz=z+Math.sin(q)*180;W_.px=px;W_.pz=pz;const up=T<5?Math.sin(T/5*Math.PI):0;
-      const bt=t-W_.breach;if(bt>=0&&bt<6){/* called by the whale-song horn: a full breach, then a big double spout */const b=Math.sin(Math.min(bt/3.2,1)*Math.PI);body.visible=bt<3.4;body.position.set(px,-6+b*17,pz);body.rotation.set(1.1-bt*.7,-q,Math.sin(bt)*.3);
-        const s=bt>2.6?Math.sin(Math.min((bt-2.6)/3,1)*Math.PI)*1.8:0;spout.visible=s>.02;spout.position.set(px,1.5+s*5,pz);spout.scale.set(s,s*1.6,s);return;}
+    const ph=rnd()*30,hd=rnd()*TAU,W_={px:x,pz:z,bx:x,bz:z,q:0,breach:-1e9,body,spout};(window.WHALES||(window.WHALES=[])).push(W_);
+    anims.push(t=>{const T=(t+ph)%26,u=T/26,q=hd+t*.01,px=W_.bx+Math.cos(q)*180,pz=W_.bz+Math.sin(q)*180;W_.px=px;W_.pz=pz;W_.q=q;const up=T<5?Math.sin(T/5*Math.PI):0;
+      const bt=t-W_.breach;body.scale.setScalar(bt>=-3&&bt<9?1.5:1);if(bt>=-3&&bt<0){/* on its way to you: a dark shape just under the surface */body.visible=true;body.position.set(px,-3.2,pz);body.rotation.set(0,-q,0);spout.visible=false;return;}
+      if(bt>=0&&bt<9){/* called by the whale-song horn: a full breach, a big splash, then spout after spout */const b=Math.sin(Math.min(bt/3.2,1)*Math.PI);body.visible=bt<3.4||bt>5;body.position.set(px,bt<3.4?-6+b*24:-2.5,pz);body.rotation.set(bt<3.4?1.1-bt*.7:0,-q,bt<3.4?Math.sin(bt)*.3:0);
+        const s=bt>2.6?Math.abs(Math.sin((bt-2.6)/2.1*Math.PI))*2.4:0;spout.visible=s>.05;spout.position.set(px,1.5+s*6,pz);spout.scale.set(s,s*2,s);return;}
       body.position.set(px,-5+up*5.2,pz);body.rotation.set(-(T/5-.5)*.5*(T<5?1:0),-q,0);body.visible=up>0;const s=T>1&&T<2.6?Math.sin((T-1)/1.6*Math.PI):0;spout.visible=s>.02;spout.position.set(px,1.5+s*5,pz);spout.scale.set(s,s,s);});}
 })();
 
@@ -2327,6 +2331,7 @@ const GOALS=[
   {id:'honk',name:'Hello down there',hint:'Honk the horn at three or more people at once.'},
   {id:'visit1',name:'Come on in',hint:'Drop in on an islander at home. Look for the button on a landing card.'},
   {id:'visitall',name:'Everyone knows your name',hint:'Look round every islander\'s home and chat until you know them all.'},
+  {id:'whale',name:'Whale song',hint:'Call up a whale with the whale-song horn.'},
   {id:'range1',name:'Sharpshooter',hint:'Paint all five targets in one range on a single pass.'},
   {id:'rangeall',name:'Range master',hint:'Clear every paint target range.'},
   {id:'targetsall',name:'Every last bullseye',hint:'Paint every target on every range.'},
@@ -2570,7 +2575,7 @@ function updGates(){
 /* tailwind button: three charges, each a 6 s gust that carries you along fast and holds your height.
    Tap again while a gust is blowing and they stack: two gusts go faster, three faster still.
    Charges refill one every 5 s once every gust has died down. */
-const BOOST_V=55,BOOST_T=6,STACK=[0,1,1.7,2.25,2.75,3.2,3.6,3.95,4.4,4.9,5.5,6.2];let WIND_N=5,WIND_CD=5;   // Gus can fit bigger tanks and quicker refills
+const BOOST_V=55,BOOST_T=6,STACK=[0,1,1.7,2.25,2.75,3.2,3.6,3.95,4.4,4.9,5.5,6.2,7];let WIND_N=5,WIND_CD=5;   // Gus can fit bigger tanks and quicker refills
 let windCharges=WIND_N,windCD=0,windUiT=0,windWait=WIND_CD,windPeak=0;
 const glideAlt=(s,d)=>s.elev+AC.gearH+Math.tan(4*DEG)*d;
 function windBlock(){if(ac.ground||mode!=='fly')return 'IN THE AIR';const agl=ac.pos.y-AC.gearH-surfH(ac.pos.x,ac.pos.z);if(agl<40)return 'TOO LOW';
@@ -2584,7 +2589,7 @@ function useWind(){const b=windBlock();
   toast(n>1?`Tailwind ×${n}!${n>=9?' HURRICANE!':n>=7?' STORM FORCE!':n>=5?' FULL GALE!':n===3?' A proper gale.':''}`:windCharges?`Tailwind! ${windCharges} left.`:'Last tailwind for now.',1.4);
   if(!log.goals.tailwind&&n>=3)goal('tailwind');if(n>=5)goal('gale5');if(n>=2)tip('windstop','Going too fast? Hold BRAKE in the air and the tailwind stops at once.',1);updWindUI();}
 function updWindUI(){const b=$('wind');if(!b)return;const blk=windBlock(),cool=windCharges<=0,n=(ac.gusts||[]).length,fill=windCharges<WIND_N&&!n;
-  b.innerHTML=`<img src="${RICON.wind}" alt="Tailwind">${n>1?'×'+n:''}<span>${'●'.repeat(windCharges)+'○'.repeat(WIND_N-windCharges)}</span>`;
+  const dots=[...Array(WIND_N)].map((_,i)=>i<windCharges?'●':'○');b.innerHTML=`<img src="${RICON.wind}" alt="Tailwind">${n>1?'×'+n:''}<span>${dots.slice(0,6).join('')}${dots.length>6?'<br>'+dots.slice(6).join(''):''}</span>`;
   b.classList.toggle('cool',cool&&!n);b.classList.toggle('off',!!blk&&!cool);b.classList.toggle('on',n>0);
   b.style.setProperty('--w',fill?Math.round((1-windCD/windWait)*100)+'%':'0%');}
 function updWind(dt){const blowing=ac.gusts&&ac.gusts.length;
@@ -3322,7 +3327,7 @@ function settingsCard(){
   const mv=[['OFF',0],['SOFT',.5],['ON',1]].map(([n,v])=>`<button data-mv="${v}" class="${(settings.music??.5)==v?'primary':''}">${n}</button>`).join('');
   const st=STATIONS.map(S=>`<button data-st="${S.id}" class="${settings.station===S.id?'primary':''}">${S.fq} ${S.name.toUpperCase()}</button>`).join('');
   const lt=Object.keys(TOD).map(k=>`<button data-lt="${k}" class="${settings.light===k?'primary':''}">${TOD[k].name.toUpperCase()}</button>`).join('');
-  showCard(`<h2>Settings</h2><div class="sub">ASSISTS · TURN THEM OFF ONE AT A TIME AS YOU IMPROVE</div>${rows}<h3>ENGINE VOLUME</h3><div class="btns">${ev}</div><h3>RADIO VOLUME</h3><div class="btns">${mv}</div><h3>RADIO STATION · OR TAP THE DIAL UP TOP WHILE FLYING</h3><div class="btns">${st}</div><h3>SKY · OR TAP THE SUN BUTTON UP TOP</h3><div class="btns">${lt}</div><h3>PIXELS</h3><div class="btns">${px}</div><div class="sub" style="margin-top:14px">BUILD de8feca</div>`,[['Back',back,true]]);
+  showCard(`<h2>Settings</h2><div class="sub">ASSISTS · TURN THEM OFF ONE AT A TIME AS YOU IMPROVE</div>${rows}<h3>ENGINE VOLUME</h3><div class="btns">${ev}</div><h3>RADIO VOLUME</h3><div class="btns">${mv}</div><h3>RADIO STATION · OR TAP THE DIAL UP TOP WHILE FLYING</h3><div class="btns">${st}</div><h3>SKY · OR TAP THE SUN BUTTON UP TOP</h3><div class="btns">${lt}</div><h3>PIXELS</h3><div class="btns">${px}</div><div class="sub" style="margin-top:14px">BUILD f37f02a</div>`,[['Back',back,true]]);
   const cb=$('cardBody');
   cb.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k;if(k==='tilt'){if(!settings.tilt){settings.tilt=true;saveS();enableTilt().then(()=>{updTiltUI();settingsCard();});}else{settings.tilt=false;saveS();disableTilt();updTiltUI();settingsCard();}return;}settings[k]=!settings[k];saveS();if(k==='sound')snd.setOn(settings.sound);if(k==='fps'){$('fps').hidden=!settings.fps;$('fps').textContent='FPS: measuring…';fpsN=fpsT=0;fpsLast=0;}if(k==='sound')music.setVol();settingsCard();}));
   cb.querySelectorAll('[data-px]').forEach(b=>b.addEventListener('click',()=>{settings.pixels=b.dataset.px;pixMode=settings.pixels;saveS();resize();settingsCard();}));
@@ -3745,7 +3750,7 @@ const streaks=(()=>{const SRC=[[-5.2,.8,.3,1],[5.2,.8,.3,1],[-5.2,.95,.3,1],[5.2
    new version. When the game comes back to the front (and every ten minutes), check the build number on the site; if
    it's changed, reload straight away from the title screen, or offer a one-tap update in flight (the flight is saved
    first, so "Pick up where you left off" puts you right back) */
-const BUILD_ID='de8feca';let updOffered=false;
+const BUILD_ID='f37f02a';let updOffered=false;
 function checkUpdate(){if(!/^https?:/.test(location.protocol)||/claude/.test(location.hostname))return;
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{v=v&&v.trim();if(!v||v===BUILD_ID||v.length>12)return;
     if(mode==='title'){location.reload();return;}if(updOffered)return;updOffered=true;
@@ -4352,6 +4357,7 @@ applyPet();
 if(log.coins==null)log.coins=0;
 if(!log.shop)log.shop={};const SH=log.shop;
 for(const k of ['wind','up','quick','engine','speed','ceiling','wings','pod','guard'])if(SH[k]==null)SH[k]=0;
+if(SH.wind>3)SH.wind=3;   // the tank used to grow one at a time; it's two at a time now, twelve at most
 if(!SH.plane)SH.plane={owned:['cub'],sel:'cub'};
 const AC0=Object.assign({},AC);
 if(!SH.paint)SH.paint={owned:['classic'],sel:'classic'};if(!SH.smoke)SH.smoke={owned:['white'],sel:'white'};
@@ -4366,7 +4372,7 @@ const UPG=[
   {id:'wings',name:'Long wings',desc:'Longer wings: more lift, slower landings, a better climb. You\'ll see them.',max:2,cost:[200,450]},
   {id:'pod',name:'Cargo pod',desc:'A belly pod: one more parcel on every air-drop run.',max:2,cost:[100,250]},
   {id:'guard',name:'Terrain guard',desc:'Watches the ground ahead and pulls you clear before a crash. Level 2 also steers you round rock spires and arches.',max:2,cost:[250,600]},
-  {id:'wind',name:'Bigger tailwind tank',desc:'One more tailwind charge each time. Stack them all for a hurricane.',max:6,cost:[80,200,400,700,1100,1600]},
+  {id:'wind',name:'Bigger tailwind tank',desc:'Two more tailwind charges each time, up to twelve. Stack them all for a hurricane.',max:3,cost:[150,500,1100]},
   {id:'up',name:'Bigger updraft tank',desc:'One more updraft charge.',max:2,cost:[60,160]},
   {id:'quick',name:'Quick refill',desc:'Tailwinds and updrafts come back faster.',max:2,cost:[150,400]},
 ];
@@ -4387,7 +4393,7 @@ const SMOKES=[['white','White',[.96,.95,.94],0],['pink','Pink',[1,.72,.82],30],[
 const PARK0={body:0xf3e7cf,trim:0xd2493c};
 function applyUpgrades(){
   const PL=PLANES.find(p=>p.id===SH.plane.sel)||PLANES[0];
-  WIND_N=5+SH.wind;UP_N=5+SH.up;WIND_CD=[5,3.8,2.8][SH.quick];UP_CD=[6,4.6,3.4][SH.quick];windCharges=Math.min(windCharges,WIND_N);if(windWait>WIND_CD)windWait=WIND_CD;upCharges=Math.min(upCharges,UP_N);
+  WIND_N=6+2*SH.wind;UP_N=5+SH.up;WIND_CD=[5,3.8,2.8][SH.quick];UP_CD=[6,4.6,3.4][SH.quick];windCharges=Math.min(windCharges,WIND_N);if(windWait>WIND_CD)windWait=WIND_CD;upCharges=Math.min(upCharges,UP_N);
   AC.Tmax=AC0.Tmax*PL.T*(1+.09*SH.engine);AC.CD0=AC0.CD0*PL.cd*(1-.08*SH.speed);AC.Vp=AC0.Vp+PL.vp+5*SH.speed;
   PLANE_K=PL.K||1;ENG_K=PL.eng||1;plane.scale.setScalar(PLANE_K);AC.gearH=AC0.gearH*PLANE_K;
   AC.S=AC0.S*PL.S*(1+.08*SH.wings);AC.span=AC0.span*(1+.12*SH.wings)*({boom:1.62,clipper:2.1}[PL.id]||1)*PLANE_K;
@@ -4397,10 +4403,12 @@ function applyUpgrades(){
   CEIL=[1500,2300,3200,4500][SH.ceiling];PARCEL_SPARE=2+(PL.parcels||0)+SH.pod;const hadFloats=PLANE_FLOATS;PLANE_FLOATS=!!PL.floats;if(!PLANE_FLOATS&&typeof floatsOn!=='undefined'&&floatsOn&&ac.ground){setFloats(false);if(hadFloats){ac.floats=0;floatG.visible=false;}}
   const P=PAINTS.find(p=>p[0]===SH.paint.sel)||PAINTS[0],np=buildPlane({body:P[2],trim:P[3]},{model:PL.id,wingK:1+.12*SH.wings,spats:SH.speed>=1&&!PL.floats,pod:SH.pod>0}),U=plane.userData,N_=np.userData;
   U.bodyM.geometry.dispose();U.bodyM.geometry=N_.bodyM.geometry;U.wingM.geometry.dispose();U.wingM.geometry=N_.wingM.geometry;
-  /* one prop per engine: the plane's own prop goes on the first, spares are made for the rest */
-  const pp=N_.props;U.blades.position.set(...pp[0]);U.disc.position.set(pp[0][0],pp[0][1],pp[0][2]-.02);if(!U.extra)U.extra=[];
-  while(U.extra.length<pp.length-1){const b=U.blades.clone(),d=new THREE.Mesh(U.disc.geometry,U.disc.material.clone());plane.add(b,d);U.extra.push({b,d,ph:U.extra.length*1.3+.7});}
-  U.extra.forEach((e,i)=>{const p=pp[i+1];e.b.visible=e.d.visible=!!p;if(p){e.b.position.set(...p);e.d.position.set(p[0],p[1],p[2]-.02);}});
+  /* one prop per engine. A single-engine plane uses its own prop; on twins and four-engine planes every engine gets a
+     freshly built prop and spin disc of its own (seen from front and back), and the built-in one is hidden */
+  const pp=N_.props,multi=pp.length>1;U.blades.position.set(...pp[0]);U.disc.position.set(pp[0][0],pp[0][1],pp[0][2]-.02);U.blades.visible=U.disc.visible=!multi;U.disc.material.side=THREE.DoubleSide;
+  if(!U.extra)U.extra=[];
+  while(U.extra.length<pp.length){const b=new THREE.Mesh(U.blades.geometry,U.blades.material),d=new THREE.Mesh(U.disc.geometry,new THREE.MeshBasicMaterial({color:0xe9e0d0,transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide}));plane.add(b,d);U.extra.push({b,d,ph:U.extra.length*1.3+.7});}
+  U.extra.forEach((e,i)=>{const p=multi&&pp[i];e.b.visible=e.d.visible=!!p;if(p){e.b.position.set(...p);e.d.position.set(p[0],p[1],p[2]-.02);e.d.scale.setScalar(1.15);}});
   const S=SMOKES.find(s=>s[0]===SH.smoke.sel)||SMOKES[0];smokeMat.uniforms.uSmokeC.value.setRGB(...S[2]);
   if(typeof updWindUI==='function')updWindUI();if(typeof updUpUI==='function')updUpUI();if(typeof updFunUI==='function')updFunUI();}
 /* terrain guard: looks ahead along your path; if the ground, the sea (without floats), a tree line or (level 2) a rock
@@ -5376,9 +5384,7 @@ const HORNS=[['air','Semi air horn','The classic. Toot toot.',0],['clown','Clown
 {const hk=honk;honk=function(){const was=honkT;hk();if(honkT!==0||was===0)return;const k=SH.horn.sel,P=ac.pos;
   if(k==='clown'){for(const h of honkers)h.spin=1;celebrate({x:P.x,y:P.y-6,z:P.z});}
   else if(k==='fanfare'){for(let i=0;i<6;i++){const a=i/6*TAU;setTimeout(()=>{if(mode==='fly')celebrate({x:P.x+Math.cos(a)*60,y:P.y+10+Math.random()*30,z:P.z+Math.sin(a)*60});},i*140);}if(honkers.length)setTimeout(()=>toast('Hooray! The whole island cheers.',1.8),700);}
-  else if(k==='whale'){let n=0;for(const w of (window.WHALES||[]))if(Math.hypot(w.px-P.x,w.pz-P.z)<5000){w.breach=animNow;n++;}
-    for(const e of SCARE)if(e.kind!=='flock'&&Math.hypot(e.x-P.x,e.z-P.z)<2500)e.at=animNow+.8+Math.random()*.5;
-    setTimeout(()=>toast(n?(n>1?`${n} whales answer!`:'A whale answers!')+' Look for the spout.':'Somewhere far out, a whale answers. Try again nearer the open sea.',2.6),1400);}};}
+  else if(k==='whale')callWhale();};}
 /* clown horn: the hop gets a full twirl */
 {const uh=updHonk;updHonk=function(dt){uh(dt);if(honkT<0)return;for(const h of honkers){if(!h.spin||h.sheep!=null||!h.o)continue;const t=honkT-h.ph;if(t>0&&t<1.8)h.o.rotation.y+=t*6;}};}
 /* ---- extra radio stations ---- */
@@ -5459,6 +5465,16 @@ anims.push(t=>{const dt=shoeLast<0?0:clamp(t-shoeLast,0,.1);shoeLast=t;shoe.visi
   shoeV+=(-14*shoeA-1.6*shoeV+drive)*dt;shoeA+=shoeV*dt;shoeBV+=(-14*shoeB-1.6*shoeBV+driveB)*dt;shoeB+=shoeBV*dt;
   shoe.rotation.set(clamp(shoeB,-.6,.6)+Math.sin(t*1.1)*.03,0,clamp(shoeA,-.8,.8)+Math.sin(t*.7)*.04);
   shoe.userData.m.material.color.setHex(charmLeft>0||simT<charmGrace?0xffffff:0x707070);});
+/* the whale-song horn calls the nearest whale over to you: it swims up to open water just ahead (a dark shape under
+   the surface for a moment), breaches right in front of you and spouts. You're told which way to look. */
+function callWhale(){const P=ac.pos,W=window.WHALES||[];if(!W.length)return;axes();const hd=Math.atan2(_f.x,_f.z);let spot=null;
+  find:for(const d of [320,450,600,800,1100,1500])for(const off of [0,.5,-.5,1,-1,1.6,-1.6]){const a=hd+off,x=P.x+Math.sin(a)*d,z=P.z+Math.cos(a)*d;
+    if([0,1,2,3,4,5].every(k=>groundH(x+Math.cos(k)*50,z+Math.sin(k)*50)<-6)){spot={x,z};break find;}}
+  for(const e of SCARE)if(e.kind!=='flock'&&Math.hypot(e.x-P.x,e.z-P.z)<2500)e.at=animNow+.8+Math.random()*.5;
+  if(!spot){setTimeout(()=>toast('Somewhere far out, a whale answers.\nFly out over deep, open water and try again.',3),1200);return;}
+  const w=W.reduce((a,b)=>Math.hypot(b.px-P.x,b.pz-P.z)<Math.hypot(a.px-P.x,a.pz-P.z)?b:a);
+  w.bx=spot.x-Math.cos(w.q)*180;w.bz=spot.z-Math.sin(w.q)*180;w.breach=animNow+3;
+  setTimeout(()=>{if(mode==='fly')toast(`A whale answers! Look ${dirWord(spot.x,spot.z)}.`,3);},1200);goal('whale',true);}
 
 /* ---------- portrait wallpapers ----------
    Each character's background is a little wallpaper for who they are and where they live. Patterns are kept soft
