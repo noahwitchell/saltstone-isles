@@ -42,6 +42,7 @@ const GOALS=[
   {id:'hopper',name:'Island hopper',hint:'Land at every airfield in the islands.'},
   {id:'tailwind',name:'Riding the wind',hint:'Stack three tailwinds into one gale.'},
   {id:'gale5',name:'Full gale',hint:'Stack all five tailwinds at once.'},
+  {id:'jet',name:'Jet stream',hint:'Stack all twelve tailwinds at once.'},
   {id:'updraft3',name:'Going up',hint:'Stack all three updrafts at once.'},
   {id:'roll',name:'Barrel roll',hint:'Roll the plane all the way round.'},
   {id:'loop',name:'Loop the loop',hint:'Fly a full loop.'},
@@ -324,6 +325,11 @@ function useWind(){const b=windBlock();
   windWait=WIND_CD;windCD=windWait;ac.boostT=Math.max(...ac.gusts);
   snd.beep(1320+n*180);setTimeout(()=>snd.beep(1760+n*220),90);
   toast(n>1?`Tailwind ×${n}!${n>=9?' HURRICANE!':n>=7?' STORM FORCE!':n>=5?' FULL GALE!':n===3?' A proper gale.':''}`:windCharges?`Tailwind! ${windCharges} left.`:'Last tailwind for now.',1.4);
+  /* dumping the whole twelve-gust tank at once earns a jet stream: the full stack holds for about 12 s, then the
+     gusts peel off one at a time over the next 7 s instead of all dying together */
+  if(n>=12&&!ac.jet){ac.jet=1;ac.gusts=ac.gusts.map((_,i)=>12+i*.6);ac.boostT=Math.max(...ac.gusts);
+    setTimeout(()=>{snd.beep(880);setTimeout(()=>snd.beep(1320),110);setTimeout(()=>snd.beep(1760),220);},160);
+    toast('JET STREAM! Ride it at full speed.',2.4);if(typeof goal==='function'&&GOALS.some(g=>g.id==='jet'))goal('jet');}
   if(!log.goals.tailwind&&n>=3)goal('tailwind');if(n>=5)goal('gale5');if(n>=2)tip('windstop','Going too fast? Hold BRAKE in the air and the tailwind stops at once.',1);updWindUI();}
 function updWindUI(){const b=$('wind');if(!b)return;const blk=windBlock(),cool=windCharges<=0,n=(ac.gusts||[]).length,fill=windCharges<WIND_N&&!n;
   const dots=[...Array(WIND_N)].map((_,i)=>i<windCharges?'●':'○');b.innerHTML=`<img src="${RICON.wind}" alt="Tailwind">${n>1?'×'+n:''}<span>${dots.slice(0,6).join('')}${dots.length>6?'<br>'+dots.slice(6).join(''):''}</span>`;
@@ -339,6 +345,7 @@ function stepBoost(dt){
   if(ac.brakeHeld&&!ac.ground&&ac.gusts.length){ac.gusts.length=0;ac.windStop=1.2;snd.burst(.35,900,.5);toast('Tailwind off.',1.2);}
   if(ac.windStop>0)ac.windStop-=dt;
   for(let i=ac.gusts.length-1;i>=0;i--){ac.gusts[i]-=dt;if(ac.gusts[i]<=0)ac.gusts.splice(i,1);}
+  if(!ac.gusts.length)ac.jet=0;
   ac.boostT=ac.gusts.length?Math.max(...ac.gusts):0;const tgt=STACK[ac.gusts.length];
   ac.bst=lerp(ac.bst||0,tgt,1-Math.exp(-dt*(tgt>(ac.bst||0)?2.5:ac.windStop>0?5:1.1)));
   if(ac.bst<.005||ac.ground)return;
